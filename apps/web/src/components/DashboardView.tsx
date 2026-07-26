@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { storage, getKpis } from '../utils/api';
-import type { User, Vehicle, Driver, Trip, MaintenanceLog, Expense } from '../types';
+
 import { Sidebar, isTabAllowed } from './dashboard/Sidebar';
 import { Header } from './dashboard/Header';
 import { OverviewTab } from './dashboard/OverviewTab';
@@ -13,6 +13,7 @@ import { ReportsTab } from './dashboard/ReportsTab';
 import { SettingsTab as DashboardSettingsTab } from './dashboard/SettingsTab';
 import { FleetManagerSection } from './dashboard/FleetManagerSection';
 import { trpcClient } from '../lib/trpc';
+import type { User, Vehicle,Driver,Trip,MaintenanceLog,Expense } from '../types/user';
 
 interface DashboardViewProps {
   user: User;

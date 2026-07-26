@@ -1,4 +1,5 @@
-import type { User, Vehicle, Driver, Trip, MaintenanceLog, Expense, DashboardKpis, GeneralSettings } from '../types';
+import type { Vehicle,Driver,Trip,MaintenanceLog,Expense,GeneralSettings, User, DashboardKpis } from "../types/user";
+
 
 const BASE_URL = 'http://localhost:3333/api/v1';
 

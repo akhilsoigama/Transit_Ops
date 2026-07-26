@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import type { User } from '../types';
+import type { User } from '../types/user';
+
 
 const LoginView = lazy(() => import('../components/LoginView').then(m => ({ default: m.LoginView })));
 const DashboardView = lazy(() => import('../components/DashboardView').then(m => ({ default: m.DashboardView })));

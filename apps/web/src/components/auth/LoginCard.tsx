@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Truck, Lock, Mail, AlertCircle, Eye, EyeOff, Loader2, UserPlus, UserCheck, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { loginSchema, signupSchema } from '../../schemas/auth.schema';
-import type { User } from '../../types';
+import type { User } from '../../types/user';
+
 
 interface LoginCardProps {
   onLoginSuccess: (user: User, token: string) => void;

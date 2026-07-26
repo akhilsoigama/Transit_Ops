@@ -1,7 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
-import type { User } from './types';
+import type { User } from './types/user';
+
 
 const AppRoutes = lazy(() => import('./router/routes'));
 

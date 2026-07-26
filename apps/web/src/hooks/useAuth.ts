@@ -3,7 +3,8 @@ import { toast } from 'sonner'
 import axiosInstance, { axiosFetcher } from '../lib/axios'
 import { saveSession, clearSession, getToken, getUser, saveEmailRole, getEmailRole } from '../lib/auth-store'
 import { login as mockLogin, signup as mockSignup } from '../utils/api'
-import type { User } from '../types'
+import type { User, UserRole } from '../types/user'
+
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -87,7 +88,7 @@ export function useAuth() {
         id: data.user.id,
         email: data.user.email,
         fullName: data.user.fullName,
-        role: roleToSave,
+        roleName: roleToSave,
         initials: (data.user.fullName ?? email)
           .split(' ')
           .map((n) => n[0])
@@ -113,7 +114,7 @@ export function useAuth() {
         await mutateUser(result.user)
 
         toast.success(`Welcome, ${result.user.fullName ?? result.user.email}!`, {
-          description: `Signed in as ${result.user.role} (demo mode)`,
+          description: `Signed in as ${result.user.roleName} (demo mode)`,
         })
 
         return result
@@ -131,7 +132,7 @@ export function useAuth() {
     fullName: string,
     email: string,
     password: string,
-    role: string
+    role: UserRole
   ): Promise<{ user: User; token: string }> {
     try {
       // Try real backend first

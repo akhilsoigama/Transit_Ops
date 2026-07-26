@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 import './index.css'
 import App from './App.tsx'
 import { axiosFetcher } from './lib/axios.ts'
+import { ThemeProvider } from './theme/ThemeProvider.tsx'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
     {/* Global SWR config — uses Axios fetcher by default */}
     <SWRConfig value={{ fetcher: axiosFetcher, revalidateOnFocus: false }}>
       {/* React Query provider (used by @tanstack/react-query hooks) */}
+      <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <App />
         {/* Sonner toast container */}
@@ -39,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
           }}
         />
       </QueryClientProvider>
+      </ThemeProvider>
     </SWRConfig>
   </StrictMode>
 )
