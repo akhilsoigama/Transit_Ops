@@ -7,15 +7,15 @@ export const createRoleValidator = vine.compile(
     roleKey: vine.string(),
   })
 )
-export const updateRoleValidator  = vine.compile(
+export const updateRoleValidator = vine.compile(
   vine.object({
-     roleName: vine.string().optional(),
+    roleName: vine.string().optional(),
     roleDescription: vine.string().optional(),
     roleKey: vine.string().optional(),
   })
 )
 export const roleIdParamValidator = vine.compile(
-    vine.object({
-        id: vine.number(),
-    })
+  vine.object({
+    id: vine.number(),
+  })
 )

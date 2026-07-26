@@ -10,7 +10,7 @@
 
 import router from '@adonisjs/core/services/router'
 import server from '@adonisjs/core/services/server'
-   
+
 /**
  * The error handler is used to convert an exception
  * to a HTTP response.
@@ -46,4 +46,5 @@ router.use([
  */
 export const middleware = router.named({
   auth: () => import('#middleware/auth_middleware'),
+  permission: () => import('#middleware/permission_middleware'),
 })

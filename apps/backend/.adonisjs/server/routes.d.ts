@@ -11,7 +11,7 @@ export type ScannedRoutes = {
     'users.users.index': { paramsTuple?: []; params?: {} }
     'users.users.store': { paramsTuple?: []; params?: {} }
     'users.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'users.users.update_profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.change_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -37,7 +37,7 @@ export type ScannedRoutes = {
     'trpcs': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   PATCH: {
-    'users.users.update_profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.change_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.users.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'trpcs': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }

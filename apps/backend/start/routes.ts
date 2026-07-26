@@ -1,12 +1,3 @@
-/*
-|--------------------------------------------------------------------------
-| Routes file
-|--------------------------------------------------------------------------
-|
-| The routes file is used for defining the HTTP routes.
-|
-*/
-
 import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
@@ -42,7 +33,7 @@ router
         router.get('/', [controllers.Users, 'index'])
         router.post('/', [controllers.Users, 'store'])
         router.get('/:id', [controllers.Users, 'show'])
-        router.patch('/:id/profile', [controllers.Users, 'updateProfile'])
+        router.patch('/:id', [controllers.Users, 'update'])
         router.patch('/:id/password', [controllers.Users, 'changePassword'])
         router.patch('/:id/active', [controllers.Users, 'setActive'])
         router.delete('/:id', [controllers.Users, 'destroy'])
@@ -54,3 +45,4 @@ router
   .prefix('/api/v1')
 
 router.any('/trpc/*', [controllers.Trpcs, 'handle'])
+.use(middleware.auth())

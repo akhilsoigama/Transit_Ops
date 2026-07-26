@@ -91,16 +91,16 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['show']>>>
     }
   }
-  'users.users.update_profile': {
+  'users.users.update': {
     methods: ["PATCH"]
-    pattern: '/api/v1/users/:id/profile'
+    pattern: '/api/v1/users/:id'
     types: {
       body: {}
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['updateProfile']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['updateProfile']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['update']>>>
     }
   }
   'users.users.change_password': {
@@ -119,12 +119,12 @@ export interface Registry {
     methods: ["PATCH"]
     pattern: '/api/v1/users/:id/active'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('@vinejs/vine').default)['compile']>|InferInput<(typeof import('@vinejs/vine').default)['object']>|InferInput<(typeof import('@vinejs/vine').default)['boolean']>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('@vinejs/vine').default)['compile']>|InferInput<(typeof import('@vinejs/vine').default)['object']>|InferInput<(typeof import('@vinejs/vine').default)['boolean']>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setActive']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setActive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setActive']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'users.users.destroy': {
