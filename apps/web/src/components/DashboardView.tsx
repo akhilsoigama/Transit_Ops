@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { storage, getKpis } from '../utils/api';
 
 import { Sidebar, isTabAllowed } from './dashboard/Sidebar';
 import { Header } from './dashboard/Header';
-import { OverviewTab } from './dashboard/OverviewTab';
 import { VehiclesTab } from './dashboard/VehiclesTab';
-import { DriversTab } from './dashboard/DriversTab';
 import { TripsTab } from './dashboard/TripsTab';
 import { MaintenanceTab } from './dashboard/MaintenanceTab';
 import { ExpensesTab } from './dashboard/ExpensesTab';
 import { ReportsTab } from './dashboard/ReportsTab';
 import { SettingsTab as DashboardSettingsTab } from './dashboard/SettingsTab';
 import { FleetManagerSection } from './dashboard/FleetManagerSection';
-import { trpcClient } from '../lib/trpc';
-import type { User, Vehicle,Driver,Trip,MaintenanceLog,Expense } from '../types/user';
+import type { User,UserDriverData,Trip,MaintenanceLog,Expense } from '../types/user';
+import OverviewTab from './dashboard/OverviewTab';
+import { DriversNewEditForm } from '../section/driver-management/driver-new-edit-form';
 
 interface DashboardViewProps {
   user: User;
@@ -25,41 +23,14 @@ type TabType = 'dashboard' | 'fleet' | 'drivers' | 'trips' | 'maintenance' | 'ex
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onToggleTheme }) => {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [drivers, setDrivers] = useState<UserDriverData[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceLog[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [kpis, setKpis] = useState(getKpis());
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   const refreshData = async () => {
-    setVehicles(storage.getVehicles());
 
-    try {
-      const client = trpcClient as any;
-      const res = await client.driver.list.query({ page: 1, perPage: 100 });
-      const mapped = res.data.map((d: any) => ({
-        id: d.id,
-        name: d.driverName,
-        licenseNumber: d.driverLicenseNumber,
-        licenseCategory: 'LMV',
-        licenseExpiryDate: d.driverLicenseExpiryDate,
-        contactNumber: d.driverPhone,
-        tripCompletionRate: 98,
-        safetyScore: 92,
-        status: 'Available',
-      }));
-      setDrivers(mapped);
-    } catch {
-      setDrivers(storage.getDrivers());
-    }
-
-    setTrips(storage.getTrips());
-    setMaintenance(storage.getMaintenance());
-    setExpenses(storage.getExpenses());
-    setKpis(getKpis());
-  };
 
   useEffect(() => {
     refreshData();
@@ -72,36 +43,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
     }
   }, [user.role, activeTab]);
 
-  const getVehicleExpensesSum = (vehicleId: number) => {
-    const vExpenses = expenses.filter((e) => e.vehicleId === vehicleId);
-    const fuelLogsSum = vExpenses.filter(e => e.type === 'Fuel').reduce((sum, e) => sum + e.amount, 0);
-    const otherExpensesSum = vExpenses.filter(e => e.type !== 'Fuel').reduce((sum, e) => sum + e.amount, 0);
-    
-    // Include maintenance costs directly linked to this vehicle
-    const maintSum = storage.getMaintenance()
-      .filter(m => m.vehicleId === vehicleId)
-      .reduce((sum, m) => sum + m.cost, 0);
+  
 
-    return fuelLogsSum + maintSum + otherExpensesSum;
   };
 
   const renderActiveTab = () => {
     switch (activeTab) {
       case 'dashboard':
         return (
-          <OverviewTab
-            kpis={kpis}
-            trips={trips}
-            vehicles={vehicles}
-            drivers={drivers}
-            userRole={user.role}
-            setActiveTab={(tab) => setActiveTab(tab as TabType)}
-          />
+          <OverviewTab/>
         );
       case 'fleet':
         return (
           <VehiclesTab
-            vehicles={vehicles}
+            vehicles={[]}
             userRole={user.role}
             onUpdate={refreshData}
           />
@@ -109,14 +64,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
       case 'fleet-registry':
         return (
           <FleetManagerSection
-            vehicles={vehicles}
+            vehicles={[]}
             userRole={user.role}
             onUpdate={refreshData}
           />
         );
       case 'drivers':
         return (
-          <DriversTab 
+          <DriversNewEditForm 
             drivers={drivers} 
             userRole={user.role}
             onUpdate={refreshData} 
@@ -126,7 +81,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
         return (
           <TripsTab
             trips={trips}
-            vehicles={vehicles}
+            vehicles={[]}
             drivers={drivers}
             userRole={user.role}
             onUpdate={refreshData}
@@ -136,7 +91,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
         return (
           <MaintenanceTab
             maintenance={maintenance}
-            vehicles={vehicles}
+            vehicles={[]}
             userRole={user.role}
             onUpdate={refreshData}
           />
@@ -145,7 +100,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
         return (
           <ExpensesTab 
             expenses={expenses} 
-            vehicles={vehicles} 
+            vehicles={[]} 
             userRole={user.role}
             onUpdate={refreshData}
           />
@@ -153,8 +108,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, theme, onTog
       case 'analytics':
         return (
           <ReportsTab
-            vehicles={vehicles}
-            getVehicleExpensesSum={getVehicleExpensesSum}
+            vehicles={[]}
           />
         );
       case 'settings':

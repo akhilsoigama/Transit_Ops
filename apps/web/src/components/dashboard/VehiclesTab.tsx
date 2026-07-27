@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import type { Vehicle, VehicleStatus } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Search, Filter, Plus, Edit, Trash, AlertCircle, Lock } from 'lucide-react';
-import { storage } from '../../utils/api';
+import type { Vehicle, VehicleStatus } from '../../types/user';
 
 interface VehiclesTabProps {
   vehicles: Vehicle[];
@@ -13,7 +12,6 @@ interface VehiclesTabProps {
 export const VehiclesTab: React.FC<VehiclesTabProps> = ({
   vehicles,
   userRole,
-  onUpdate,
 }) => {
   const canWrite = userRole?.toLowerCase().includes('manager');
   const [search, setSearch] = useState('');
@@ -67,71 +65,6 @@ export const VehiclesTab: React.FC<VehiclesTabProps> = ({
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setValidationError(null);
-
-    if (!regNo.trim() || !model.trim()) {
-      setValidationError('Please enter all required fields.');
-      return;
-    }
-
-    // Check for registration number uniqueness
-    const exists = vehicles.some(
-      (v) => v.registrationNumber.toLowerCase() === regNo.trim().toLowerCase() && v.id !== editVehicle?.id
-    );
-
-    if (exists) {
-      setValidationError(`Registration Number "${regNo}" must be unique.`);
-      return;
-    }
-
-    const currentVehicles = storage.getVehicles();
-
-    if (editVehicle) {
-      // Edit
-      const updated = currentVehicles.map((v) =>
-        v.id === editVehicle.id
-          ? {
-              ...v,
-              registrationNumber: regNo.trim().toUpperCase(),
-              model: model.trim(),
-              type,
-              loadCapacity: Number(capacity),
-              odometer: Number(odometer),
-              acquisitionCost: Number(acqCost),
-              status,
-            }
-          : v
-      );
-      storage.setVehicles(updated);
-    } else {
-      // Add
-      const newV: Vehicle = {
-        id: Math.max(...currentVehicles.map((v) => v.id), 0) + 1,
-        registrationNumber: regNo.trim().toUpperCase(),
-        model: model.trim(),
-        type,
-        loadCapacity: Number(capacity),
-        odometer: Number(odometer),
-        acquisitionCost: Number(acqCost),
-        status,
-      };
-      storage.setVehicles([...currentVehicles, newV]);
-    }
-
-    setIsModalOpen(false);
-    onUpdate();
-  };
-
-  const handleDelete = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this vehicle from the registry?')) {
-      const currentVehicles = storage.getVehicles();
-      const updated = currentVehicles.filter((v) => v.id !== id);
-      storage.setVehicles(updated);
-      onUpdate();
-    }
-  };
 
   const filtered = vehicles.filter((v) => {
     const matchesSearch = v.registrationNumber.toLowerCase().includes(search.toLowerCase()) ||
@@ -247,7 +180,6 @@ export const VehiclesTab: React.FC<VehiclesTabProps> = ({
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDelete(v.id)}
                           title="Delete Vehicle"
                           className="p-1.5 rounded-lg text-secondary hover:text-red-500 hover:bg-red-500/5 border border-transparent cursor-pointer transition-all"
                         >
@@ -283,7 +215,7 @@ export const VehiclesTab: React.FC<VehiclesTabProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-4">
+            <form className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">
                   Registration Number

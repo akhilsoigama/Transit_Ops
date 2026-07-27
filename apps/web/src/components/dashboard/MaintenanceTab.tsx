@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import type { MaintenanceLog, Vehicle } from '../../types';
 import { Badge } from '../ui/Badge';
-import { Search, Wrench, AlertCircle, ArrowRightLeft, CheckCircle2, Lock } from 'lucide-react';
-import { storage } from '../../utils/api';
+import { Search, Wrench,  ArrowRightLeft, CheckCircle2, Lock } from 'lucide-react';
+import type { MaintenanceLog, Vehicle } from '../../types/user';
 
 interface MaintenanceTabProps {
   maintenance: MaintenanceLog[];
@@ -15,7 +14,6 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
   maintenance,
   vehicles,
   userRole,
-  onUpdate,
 }) => {
   const canWrite = userRole?.toLowerCase().includes('manager');
   const [search, setSearch] = useState('');
@@ -26,89 +24,6 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
   const [cost, setCost] = useState(2500);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [status, setStatus] = useState<'Active' | 'Completed'>('Active');
-  const [validationError, setValidationError] = useState<string | null>(null);
-
-  const handleSaveRecord = (e: React.FormEvent) => {
-    e.preventDefault();
-    setValidationError(null);
-
-    if (!selectedVehicleId || !serviceType.trim() || !date) {
-      setValidationError('Please fill in all required fields.');
-      return;
-    }
-
-    const currentLogs = storage.getMaintenance();
-    const currentVehicles = storage.getVehicles();
-    const currentExpenses = storage.getExpenses();
-
-    const logId = Math.max(...currentLogs.map(l => l.id), 0) + 1;
-    const newLog: MaintenanceLog = {
-      id: logId,
-      vehicleId: selectedVehicleId,
-      description: serviceType.trim(),
-      cost: Number(cost),
-      date,
-      status,
-    };
-
-    // Auto switch vehicle status to "In Shop" if active (In Shop)
-    const updatedVehicles = currentVehicles.map(v => {
-      if (v.id === selectedVehicleId) {
-        if (status === 'Active') {
-          return { ...v, status: 'In Shop' as const };
-        } else if (v.status === 'In Shop') {
-          // If logged as already completed, restore to Available if it was in shop
-          return { ...v, status: 'Available' as const };
-        }
-      }
-      return v;
-    });
-
-    // Also add to expenses automatically
-    const expenseId = Math.max(...currentExpenses.map(ex => ex.id), 0) + 1;
-    const newExpense = {
-      id: expenseId,
-      vehicleId: selectedVehicleId,
-      type: 'Maintenance' as const,
-      amount: Number(cost),
-      date,
-      description: `Service Logged: ${serviceType.trim()} (Ref: Maintenace #${logId})`,
-    };
-
-    storage.setMaintenance([...currentLogs, newLog]);
-    storage.setVehicles(updatedVehicles);
-    storage.setExpenses([...currentExpenses, newExpense]);
-
-    // Reset Form
-    setSelectedVehicleId(null);
-    setServiceType('Oil Change');
-    setCost(2500);
-    setStatus('Active');
-
-    onUpdate();
-  };
-
-  const handleCompleteMaintenance = (log: MaintenanceLog) => {
-    const currentLogs = storage.getMaintenance();
-    const currentVehicles = storage.getVehicles();
-
-    // 1. Update log status to Completed
-    const updatedLogs = currentLogs.map(l => 
-      l.id === log.id ? { ...l, status: 'Completed' as const } : l
-    );
-
-    // 2. Restore vehicle status to Available (unless retired)
-    const updatedVehicles = currentVehicles.map(v => {
-      if (v.id === log.vehicleId && v.status === 'In Shop') {
-        return { ...v, status: 'Available' as const };
-      }
-      return v;
-    });
-
-    storage.setMaintenance(updatedLogs);
-    storage.setVehicles(updatedVehicles);
-    onUpdate();
-  };
 
   const filteredLogs = maintenance.map(m => ({
     ...m,
@@ -150,14 +65,8 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
           <div className="rounded-3xl p-6 neumorph-outset relative">
           <h3 className="font-extrabold text-primary text-sm tracking-wider mb-6">Log Service Record</h3>
 
-          {validationError && (
-            <div className="mb-4 flex items-center gap-2 bg-red-500/10 border-2 border-dashed border-red-500/20 text-red-500 px-3 py-2 rounded-xl text-xs font-bold">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{validationError}</span>
-            </div>
-          )}
 
-          <form onSubmit={handleSaveRecord} className="space-y-4">
+          <form className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">
                 Vehicle
@@ -306,7 +215,6 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                         <td className="py-3 text-center">
                           {log.status === 'Active' ? (
                             <button
-                              onClick={() => handleCompleteMaintenance(log)}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white cursor-pointer hover:bg-emerald-600 transition-colors shadow-xs"
                             >
                               <CheckCircle2 className="w-3 h-3" /> Complete

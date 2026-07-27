@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import type { Expense, Vehicle } from '../../types';
 import { Search, Fuel, Plus, AlertCircle, Lock as LockIcon } from 'lucide-react';
-import { storage } from '../../utils/api';
+import type { Expense, Vehicle } from '../../types/user';
 
 interface ExpensesTabProps {
   expenses: Expense[];
@@ -14,7 +13,6 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   expenses,
   vehicles,
   userRole,
-  onUpdate,
 }) => {
   const canWrite = userRole?.toLowerCase().includes('manager') || userRole?.toLowerCase().includes('finance') || userRole?.toLowerCase().includes('analyst');
   const [search, setSearch] = useState('');
@@ -49,26 +47,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
            (f.description || '').toLowerCase().includes(search.toLowerCase());
   });
 
-  const trips = storage.getTrips();
-
   const filteredOtherExpenses = otherExpenses.map(o => {
     const v = vehicles.find(v => v.id === o.vehicleId);
-    const t = trips.find(trip => trip.id === o.tripId);
     return {
       ...o,
       vehicleObj: v,
-      tripObj: t
     };
   }).filter(o => {
     return (o.vehicleObj?.registrationNumber || '').toLowerCase().includes(search.toLowerCase()) ||
            (o.description || '').toLowerCase().includes(search.toLowerCase());
   });
 
-  // Calculate dynamic Total Operational Cost: Fuel + Maintenance + Tolls + Other
-  const totalFuelCost = fuelLogs.reduce((sum, e) => sum + e.amount, 0);
-  const totalMaintCost = storage.getMaintenance().reduce((sum, m) => sum + m.cost, 0);
-  const totalTollOther = otherExpenses.filter(e => e.type !== 'Maintenance').reduce((sum, e) => sum + e.amount, 0);
-  const totalOperationalCost = totalFuelCost + totalMaintCost + totalTollOther;
 
   const handleLogFuel = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,48 +68,8 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       return;
     }
 
-    const currentExpenses = storage.getExpenses();
-    const newId = Math.max(...currentExpenses.map(ex => ex.id), 0) + 1;
-    
-    const newFuel: Expense = {
-      id: newId,
-      vehicleId: fuelVehicleId,
-      type: 'Fuel',
-      amount: Number(fuelCost),
-      date: fuelDate,
-      description: `Filled ${fuelLiters} Liters`,
-    };
+  
 
-    storage.setExpenses([...currentExpenses, newFuel]);
-    setIsFuelModalOpen(false);
-    onUpdate();
-  };
-
-  const handleAddExpense = (e: React.FormEvent) => {
-    e.preventDefault();
-    setExpError(null);
-
-    if (!expVehicleId || !expDate || !expDesc.trim()) {
-      setExpError('Please fill in all fields.');
-      return;
-    }
-
-    const currentExpenses = storage.getExpenses();
-    const newId = Math.max(...currentExpenses.map(ex => ex.id), 0) + 1;
-
-    const newExpense: Expense = {
-      id: newId,
-      vehicleId: expVehicleId,
-      type: expType,
-      amount: Number(expAmount),
-      date: expDate,
-      description: expDesc.trim(),
-    };
-
-    storage.setExpenses([...currentExpenses, newExpense]);
-    setIsExpenseModalOpen(false);
-    onUpdate();
-  };
 
   const formatDateString = (rawDate: string) => {
     try {
@@ -248,7 +197,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                     const isOther = exp.type === 'Other';
                     return (
                       <tr key={exp.id} className="border-b border-theme/30 hover-row transition-colors">
-                        <td className="py-3 font-extrabold text-primary tabular-nums">{exp.tripObj?.tripCode || 'N/A'}</td>
+                        <td className="py-3 font-extrabold text-primary tabular-nums">{'N/A'}</td>
                         <td className="py-3 font-extrabold text-orange tabular-nums">{exp.vehicleObj?.registrationNumber || 'Unknown'}</td>
                         <td className="py-3 text-primary tabular-nums">{isToll ? `Rs. ${exp.amount.toLocaleString()}` : '0'}</td>
                         <td className="py-3 text-primary tabular-nums">{isOther ? `Rs. ${exp.amount.toLocaleString()}` : '0'}</td>
@@ -271,7 +220,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
         <div className="text-sm font-extrabold text-primary flex items-center gap-2">
           <span>TOTAL OPERATIONAL COST (AUTO) = FUEL + MAINTENANCE =</span>
           <span className="text-base text-orange font-black bg-card-theme/40 border border-theme px-3.5 py-1.5 rounded-2xl shadow-inner tabular-nums">
-            Rs. {totalOperationalCost.toLocaleString()}
+            Rs.1000
           </span>
         </div>
       </div>
@@ -396,7 +345,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleAddExpense} className="space-y-4">
+            <form  className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">
                   Vehicle
@@ -503,4 +452,5 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       )}
     </div>
   );
-};
+  }
+}

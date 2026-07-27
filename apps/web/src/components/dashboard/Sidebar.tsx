@@ -1,8 +1,7 @@
 import React from 'react';
-import type { User } from '../../types';
-import { logout } from '../../utils/api';
 import { routes } from '../../routes';
 import { LogOut, ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
+import type { User } from '../../types/user';
 
 interface SidebarProps {
   activeTab: string;
@@ -69,9 +68,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   ].filter(sec => sec.items.length > 0);
 
-  const handleLogout = async () => {
-    await logout();
-  };
 
   return (
     <aside
@@ -167,7 +163,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <button
-          onClick={handleLogout}
           className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-rose-500/5 border border-transparent hover:border-[#eccbc1]/20 hover:text-red-500 rounded-xl text-xs font-extrabold transition-all text-secondary cursor-pointer ${isCollapsed ? 'justify-center' : ''
             }`}
           title={isCollapsed ? 'Sign Out' : undefined}

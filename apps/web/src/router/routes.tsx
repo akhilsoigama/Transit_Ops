@@ -1,73 +1,156 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
-import type { User } from '../types/user';
+// routes.tsx
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { useState, Suspense, useEffect,type ElementType } from "react";
+import { useUser } from "../atoms/userAtom";
+import { useTheme } from "../theme/AppThemeProvider";
+import { lazyPreload, preloadAllChunks } from "../utils/lazyload";
+import Skeletons from "../components/common/Skeleton";
+import Navbaar from "../section/Navbaar";
 
+// ✅ Lazy imports with preload
+const Sidebar = lazyPreload(() => import("../section/sidebar"), "Sidebar");
 
-const LoginView = lazy(() => import('../components/LoginView').then(m => ({ default: m.LoginView })));
-const DashboardView = lazy(() => import('../components/DashboardView').then(m => ({ default: m.DashboardView })));
+// ✅ All pages with lazy preload
+const pages = {
+  login: lazyPreload(()=>import("../components/LoginView"),"Login"),
+  overview:lazyPreload(()=>import("../components/dashboard/OverviewTab"),"overview"),
+};
 
-interface AppRoutesProps {
-  user: User | null;
-  token: string | null;
-  onLoginSuccess: (user: User, sessionToken: string) => void;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
+// ✅ Preload all chunks when app loads
+const allImports = Object.values(pages).reduce((acc, page) => {
+  if (page && (page as any).preload) {
+    acc[(page as any).name] = (page as any).preload;
+  }
+  return acc;
+}, {} as Record<string, () => Promise<any>>);
+
+// ✅ Preload in background
+if (typeof window !== 'undefined') {
+  setTimeout(() => {
+    preloadAllChunks(allImports);
+  }, 1000);
 }
 
-const LoadingScreen = () => (
-  <div className="min-h-screen bg-app-theme flex items-center justify-center">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-orange/30 border-t-orange animate-spin" />
-      <span className="text-xs font-bold text-secondary tracking-widest uppercase">Loading...</span>
-    </div>
-  </div>
-);
+// ✅ Protected Route
+const ProtectedRoute = () => {
+  const { user, isLoading } = useUser();
+  if (isLoading) return <Skeletons.Page />;
+  return user ? <Outlet /> : <Navigate to="/login" replace />;
+};
 
-export const AppRoutes = ({ user, token, onLoginSuccess, theme, onToggleTheme }: AppRoutesProps) => {
-  const isAuthenticated = Boolean(user && token);
+// ✅ Login Route
+const LoginRoute = () => {
+  const { user, isLoading } = useUser();
+  // if (isLoading) return <Skeletons.Form />;
+  return user ? <Navigate to="/dashboard" replace /> : <Page component={pages.login} type="form" />;
+};
+
+
+// OR agar children bhi chahiye toh:
+type DashboardLayoutProps = {
+  toggleMobileSidebar: () => void;
+  isMobileSidebarOpen: boolean;
+  children?: React.ReactNode;
+};
+// ✅ Dashboard Layout
+const DashboardLayout = ({ toggleMobileSidebar, isMobileSidebarOpen }: DashboardLayoutProps) => {
+  const { mode } = useTheme?.() || { mode: 'light' };
+  const isDark = mode === 'dark';
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          isAuthenticated
-            ? <Navigate to="/dashboard/overview" replace />
-            : (
-              <Suspense fallback={<LoadingScreen />}>
-                <div className="relative">
-                  <div className="absolute top-4 right-4 z-50">
-                    <button
-                      onClick={onToggleTheme}
-                      className="p-3 rounded-2xl neumorph-btn-vanilla text-xs font-bold transition-all cursor-pointer shadow-md"
-                    >
-                      {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-                    </button>
-                  </div>
-                  <LoginView onLoginSuccess={onLoginSuccess} />
-                </div>
-              </Suspense>
-            )
-        }
-      />
-      <Route
-        path="/dashboard/*"
-        element={
-          isAuthenticated
-            ? (
-              <Suspense fallback={<LoadingScreen />}>
-                <DashboardView user={user!} theme={theme} onToggleTheme={onToggleTheme} />
-              </Suspense>
-            )
-            : <Navigate to="/" replace />
-        }
-      />
-      <Route
-        path="*"
-        element={<Navigate to={isAuthenticated ? '/dashboard/overview' : '/'} replace />}
-      />
-    </Routes>
+    <div
+      style={{
+        display: 'flex',
+        minHeight: '100vh',
+        width: '100%',
+      }}
+      className={`transition-colors duration-300 ${isDark ? 'bg-slate-950/70' : 'bg-gray-50'}`}
+    >
+      <Suspense fallback={<div style={{ width: '260px', flexShrink: 0, height: '100vh' }} aria-busy="true" />}>
+        <Sidebar
+          isMobileOpen={isMobileSidebarOpen}
+          toggleMobileSidebar={toggleMobileSidebar}
+          useUiSidebar={true}
+        />
+      </Suspense>
+
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minWidth: 0,          
+          width: 0,             
+        }}
+      >
+        <Suspense fallback={<div style={{ height: '56px', width: '100%', flexShrink: 0 }} aria-busy="true" />}>
+          <Navbaar toggleMobileSidebar={toggleMobileSidebar} />
+        </Suspense>
+      </div>
+    </div>
   );
 };
 
-export default AppRoutes;
+type PageType = "form" | "list" | "table" | "dashboard" | "page";
+type PageComponent = ElementType;
+
+// ✅ Page component with Suspense
+const Page = ({ component: Component, type = "page", showSkeleton = true }: { 
+  component: PageComponent; 
+  type?: PageType; 
+  showSkeleton?: boolean;
+}) => {
+  useEffect(() => {
+    // ✅ Preload chunks when visibility changes
+    if (typeof document === "undefined") return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        // Preload all chunks when user comes back
+        preloadAllChunks(allImports);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  const getSkeleton = () => {
+    if (!showSkeleton) return null;
+    
+    switch (type) {
+      case "form": return <Skeletons.Form />;
+      case "list": return <Skeletons.List />;
+      case "table": return <Skeletons.Table />;
+      case "dashboard": return <Skeletons.Dashboard />;
+      default: return <Skeletons.Page />;
+    }
+  };
+
+  return (
+    <Suspense fallback={getSkeleton()}>
+      <Component />
+    </Suspense>
+  );
+};
+
+export default function Routers() {
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const toggleMobileSidebar = () => setIsMobileSidebarOpen((prev) => !prev);
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginRoute />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard"
+          element={<DashboardLayout {...{ toggleMobileSidebar, isMobileSidebarOpen }} />}
+        >
+          <Route path="overview" element={<Page component={pages.overview}/>}/>
+        </Route>
+      </Route>
+    </Routes>
+  );
+}

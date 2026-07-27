@@ -11,8 +11,7 @@ import {
   isAuthenticatedAtom,
   userPermissionsAtom,
 } from "../atoms/user.atoms";
-import { endpoints, fetcher } from "../utils/axios";
-import { apiRequest } from "../utils/api";
+import api, { endpoints, fetcher } from "../utils/axios";
 export { userAtom, userIdAtom, isAuthenticatedAtom, userPermissionsAtom };
 
 export const useUser = () => {
@@ -130,9 +129,7 @@ export const useUser = () => {
 
   const logout = async () => {
   try {
-    await apiRequest(endpoints.auth.logout, {
-      method: "POST",
-    });
+    await api.post(endpoints.auth.logout);
   } catch {
     // Ignore API error and continue local logout
   }

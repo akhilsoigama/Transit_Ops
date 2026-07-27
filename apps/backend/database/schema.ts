@@ -131,6 +131,57 @@ export class FleetManagerSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PermissionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'permissionKey', 'permissionName', 'updatedAt'] as const
+  $columns = PermissionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare permissionKey: string
+  @column()
+  declare permissionName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class RoleSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'id', 'isDefault', 'roleDescription', 'roleKey', 'roleName', 'updatedAt'] as const
+  $columns = RoleSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean | null
+  @column()
+  declare roleDescription: string | null
+  @column()
+  declare roleKey: string
+  @column()
+  declare roleName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class RolesPermissionSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'permissionId', 'roleId', 'updatedAt'] as const
+  $columns = RolesPermissionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare permissionId: number | null
+  @column()
+  declare roleId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class SafetyOfficerSchema extends BaseModel {
   static $columns = ['createdAt', 'deletedAt', 'id', 'isActive', 'safetyOfficerAddress', 'safetyOfficerCity', 'safetyOfficerCountry', 'safetyOfficerEmail', 'safetyOfficerName', 'safetyOfficerPassword', 'safetyOfficerPhone', 'safetyOfficerRole', 'safetyOfficerState', 'updatedAt'] as const
   $columns = SafetyOfficerSchema.$columns
@@ -162,6 +213,21 @@ export class SafetyOfficerSchema extends BaseModel {
   declare safetyOfficerState: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class UserRoleSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'roleId', 'updatedAt', 'userId'] as const
+  $columns = UserRoleSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare roleId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
 }
 
 export class UserSchema extends BaseModel {

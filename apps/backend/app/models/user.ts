@@ -11,6 +11,7 @@ import Driver from './driver.ts'
 import env from '#start/env'
 import FinancialAnalyst from './financial_analist.ts'
 import FleetManager from './fleet_manager.ts'
+import SafetyOfficer from './safty_officer.ts'
 
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
@@ -53,7 +54,9 @@ export default class User extends compose(UserSchema, AuthFinder) {
   @column()
   declare safetyOfficerId: number | null
 
-  @belongsTo(() => Driver,)
+  @belongsTo(() => Driver, {
+    foreignKey: 'driverId',
+  })
   declare driver: BelongsTo<typeof Driver>
 
   @belongsTo(() => FinancialAnalyst, {
@@ -71,6 +74,12 @@ export default class User extends compose(UserSchema, AuthFinder) {
     pivotRelatedForeignKey: 'role_id',
   })
   declare userRoles: ManyToMany<typeof Role>
+
+  @belongsTo(() => SafetyOfficer, {
+    foreignKey: 'safetyOfficerId',
+  })
+  declare safetyOfficer: BelongsTo<typeof SafetyOfficer>
+
   static accessTokens = DbAccessTokensProvider.forModel(User, {
     table: ACCESS_TOKENS,
     expiresIn: env.get('ACCESS_TOKEN_EXPIRES_IN'),
@@ -92,7 +101,6 @@ export default class User extends compose(UserSchema, AuthFinder) {
     return this.userType === 'driver'
   }
 
-
   static async hasPermission(userId: number, permissionKey: string): Promise<boolean> {
     const user = await User.query()
       .where('id', userId)
@@ -107,8 +115,8 @@ export default class User extends compose(UserSchema, AuthFinder) {
       return true
     }
 
-    return user.userRoles.some(role =>
-      role.permissions.some(permission => permission.permissionKey === permissionKey)
+    return user.userRoles.some((role) =>
+      role.permissions.some((permission) => permission.permissionKey === permissionKey)
     )
   }
 }

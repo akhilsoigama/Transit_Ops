@@ -1,34 +1,18 @@
 import React from 'react';
-import type { Vehicle } from '../../types';
 import { StatCard } from '../ui/StatCard';
 import { Fuel, TrendingUp, DollarSign, Percent, BarChart3, PieChart } from 'lucide-react';
-import { storage } from '../../utils/api';
+import type { Vehicle } from '../../types/user';
 
 interface ReportsTabProps {
   vehicles: Vehicle[];
-  getVehicleExpensesSum: (id: number) => number;
 }
 
 export const ReportsTab: React.FC<ReportsTabProps> = ({
   vehicles,
-  getVehicleExpensesSum,
 }) => {
-  const expenses = storage.getExpenses();
-  const trips = storage.getTrips();
 
-  // 1. Dynamic Fuel Efficiency calculation
-  // Total completed trips distance / total fuel liters
-  const completedTrips = trips.filter(t => t.status === 'Completed');
-  const totalCompletedDist = completedTrips.reduce((sum, t) => sum + t.distance, 0);
-  
-  const fuelLogs = expenses.filter(e => e.type === 'Fuel');
-  // Liters are logged inside description e.g. "Filled 42 Liters"
-  const extractLiters = (desc: string) => {
-    const match = desc.match(/(\d+)\s*Liter/i);
-    return match ? Number(match[1]) : 0;
-  };
-  const totalLiters = fuelLogs.reduce((sum, e) => sum + (extractLiters(e.description) || (e.amount / 75)), 0);
-  const avgFuelEfficiency = totalLiters > 0 ? (totalCompletedDist / totalLiters).toFixed(1) : '8.4';
+
+
 
   // 2. Dynamic Fleet Utilization
   const activeCount = vehicles.filter(v => v.status === 'On Trip').length;
@@ -37,31 +21,11 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     ? Math.round((activeCount / totalNonRetired) * 100) 
     : 81;
 
-  // 3. Dynamic Operational Cost
-  const totalFuelCost = fuelLogs.reduce((sum, e) => sum + e.amount, 0);
-  const totalMaintCost = storage.getMaintenance().reduce((sum, m) => sum + m.cost, 0);
-  const otherExpenses = expenses.filter(e => e.type !== 'Fuel' && e.type !== 'Maintenance');
-  const totalTollOther = otherExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalOperationalCost = totalFuelCost + totalMaintCost + totalTollOther;
 
-  // 4. Dynamic ROI calculation
-  // Mock Revenue as: distance driven * Rs. 150 per km (since we operate cargo vehicles)
-  const totalOdometer = vehicles.reduce((sum, v) => sum + v.odometer, 0);
-  const totalEstimatedRevenue = totalOdometer * 45; // Rs. 45 per km
-  const totalAcqCost = vehicles.reduce((sum, v) => sum + v.acquisitionCost, 0) || 1;
-  const overallRoi = (((totalEstimatedRevenue - totalOperationalCost) / totalAcqCost) * 100).toFixed(1);
 
   // Top Costliest Vehicles data
-  const vehicleCosts = vehicles.map(v => {
-    const cost = getVehicleExpensesSum(v.id);
-    return {
-      registrationNumber: v.registrationNumber,
-      model: v.model,
-      cost,
-    };
-  }).sort((a, b) => b.cost - a.cost);
 
-  const maxVehicleCost = Math.max(...vehicleCosts.map(v => v.cost), 1);
+
 
   // Monthly Revenue mock data (for the vertical bar chart)
   const monthlyRevenueData = [
@@ -81,7 +45,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Fuel Efficiency"
-          value={`${avgFuelEfficiency} km/l`}
+          value={`10 km/l`}
           subtitle="Fleet average rate"
           icon={<Fuel className="w-4 h-4 text-orange" />}
           iconBg="bg-orange/10"
@@ -95,14 +59,14 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
         />
         <StatCard
           title="Operational Cost"
-          value={`Rs. ${totalOperationalCost.toLocaleString()}`}
+          value={`Rs. ${"2000"}`}
           subtitle="Total logs (Auto computed)"
           icon={<DollarSign className="w-4 h-4 text-amber-500" />}
           iconBg="bg-amber-500/10"
         />
         <StatCard
           title="Vehicle ROI"
-          value={`${overallRoi}%`}
+          value={`${123}%`}
           subtitle="Estimated return rate"
           icon={<Percent className="w-4 h-4 text-blue-500" />}
           iconBg="bg-blue-500/10"
@@ -169,31 +133,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
 
           <div className="space-y-4.5 pt-2">
-            {vehicleCosts.slice(0, 4).map((vc, i) => {
-              const pct = (vc.cost / maxVehicleCost) * 100;
-              const barColors = [
-                'bg-gradient-to-r from-rose-600 to-rose-500',
-                'bg-gradient-to-r from-amber-600 to-amber-500',
-                'bg-gradient-to-r from-orange-600 to-orange-500',
-                'bg-gradient-to-r from-[#625146] to-[#87786f]'
-              ];
-              return (
-                <div key={vc.registrationNumber} className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-extrabold">
-                    <span className="text-primary">
-                      {vc.registrationNumber} <span className="text-secondary/60 text-xs">({vc.model})</span>
-                    </span>
-                    <span className="text-orange font-black tabular-nums">Rs. {vc.cost.toLocaleString()}</span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-inset-theme overflow-hidden neumorph-inset">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${barColors[i] || barColors[3]}`}
-                      style={{ width: `${pct}%` }}
-                    ></div>
-                  </div>
-                </div>
-              );
-            })}
+
           </div>
         </div>
 

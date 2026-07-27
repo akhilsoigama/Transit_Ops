@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import type { GeneralSettings, User } from '../../types';
-import { storage } from '../../utils/api';
 import { Settings, ShieldCheck, Check, Info } from 'lucide-react';
 import { FleetManagerSection } from './FleetManagerSection';
+import type { User } from '../../types/user';
 
 interface SettingsTabProps {
   onUpdate: () => void;
@@ -10,21 +9,12 @@ interface SettingsTabProps {
 }
 
 export const SettingsTab: React.FC<SettingsTabProps> = ({ onUpdate, user }) => {
-  const [settings, setSettings] = useState<GeneralSettings>(storage.getSettings());
-  const [depotName, setDepotName] = useState(settings.depotName);
-  const [currency, setCurrency] = useState(settings.currency);
-  const [distanceUnit, setDistanceUnit] = useState(settings.distanceUnit);
+
   const [success, setSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const updated: GeneralSettings = {
-      depotName: depotName.trim(),
-      currency,
-      distanceUnit,
-    };
-    storage.setSettings(updated);
-    setSettings(updated);
+
     setSuccess(true);
     setTimeout(() => setSuccess(false), 3000);
     onUpdate();
@@ -95,8 +85,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ onUpdate, user }) => {
                 <input
                   type="text"
                   required
-                  value={depotName}
-                  onChange={(e) => setDepotName(e.target.value)}
                   className="w-full bg-transparent text-xs text-primary font-bold focus:outline-none"
                 />
               </div>
@@ -108,8 +96,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ onUpdate, user }) => {
               </label>
               <div className="rounded-xl neumorph-inset px-3 py-2.5">
                 <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
                   className="w-full bg-transparent text-xs text-primary font-bold focus:outline-none cursor-pointer"
                 >
                   <option value="INR (Rs)" className="bg-card-theme text-primary">INR (Rs.)</option>
@@ -125,8 +111,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ onUpdate, user }) => {
               </label>
               <div className="rounded-xl neumorph-inset px-3 py-2.5">
                 <select
-                  value={distanceUnit}
-                  onChange={(e) => setDistanceUnit(e.target.value)}
                   className="w-full bg-transparent text-xs text-primary font-bold focus:outline-none cursor-pointer"
                 >
                   <option value="Kilometers" className="bg-card-theme text-primary">Kilometers (km)</option>

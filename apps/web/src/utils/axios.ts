@@ -18,8 +18,11 @@ export const getWithCache = async <T = unknown>(
 };
 
 // Base URL
-const API_BASE_URL =
-  import.meta.env.VITE_BACKEND_URL;
+const API_BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+if (!API_BASE_URL) {
+  throw new Error("VITE_BACKEND_URL is not configured");
+}
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -37,9 +40,9 @@ axiosInstance.interceptors.request.use((config) => {
   
   if (typeof window !== 'undefined' && !isExcludedPath) {
     const authToken =
-      window.localStorage.getItem('lms:authToken') ||
+      window.localStorage.getItem('transitops:authToken') ||
       window.localStorage.getItem('authToken') ||
-      window.localStorage.getItem('token');
+      window.localStorage.getItem('value');
     if (authToken) {
       config.headers = config.headers ?? {};
       if (!('Authorization' in config.headers) && !('authorization' in config.headers)) {
@@ -97,8 +100,8 @@ export const listFetcher = async <T = unknown>(
 // API endpoints
 export const endpoints = {
   auth: {
-    me: "/profile",
-    signIn: "/login",
+    me: "/api/v1/users/:id",
+    signIn: "/api/v1/auth/login",
     logout: "/logout",
     refresh: "/refresh",
   },

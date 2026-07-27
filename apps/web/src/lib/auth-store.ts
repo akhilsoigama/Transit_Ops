@@ -1,4 +1,4 @@
-import type { User } from '../types'
+import type { User } from "../types/user"
 
 const TOKEN_KEY = 'transit_token'
 const USER_KEY = 'transit_user'

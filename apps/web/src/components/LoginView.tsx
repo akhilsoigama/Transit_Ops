@@ -1,15 +1,16 @@
 import React from 'react';
-import { LoginCard } from './auth/LoginCard';
-import type { User } from '../types';
+import type { User } from '../types/user';
+import Login from './auth/LoginCard';
 
 interface LoginViewProps {
-  onLoginSuccess: (user: User, token: string) => void;
+  onLoginSuccess: (user: User) => void;
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
+const LoginView: React.FC<LoginViewProps> = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-theme p-4 md:p-6">
-      <LoginCard onLoginSuccess={onLoginSuccess} />
+      <Login />
     </div>
   );
 };
+export default LoginView;

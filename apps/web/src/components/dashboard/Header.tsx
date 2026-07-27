@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import type { User } from '../../types';
-import { logout } from '../../utils/api';
+
 import { Sun, Moon, Search, LogOut, ChevronDown } from 'lucide-react';
+import type { User } from '../../types/user';
 
 interface HeaderProps {
   activeTab: string;
@@ -13,9 +13,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ user, theme, onToggleTheme }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-  };
+
 
   return (
     <header className="h-16 border-b border-theme bg-card-theme flex items-center justify-between px-8 shrink-0 relative">
@@ -41,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({ user, theme, onToggleTheme }) =>
             {user.initials}
           </div>
           <span className="text-xs font-bold text-primary hidden sm:inline select-none">
-            {user.fullName || user.email.split('@')[0]}
+           hello@gmail.com
           </span>
           <ChevronDown 
             className="w-3.5 h-3.5 text-secondary/60 transition-transform duration-200" 
@@ -93,7 +91,6 @@ export const Header: React.FC<HeaderProps> = ({ user, theme, onToggleTheme }) =>
 
               {/* Sign Out Menu Action */}
               <button
-                onClick={handleLogout}
                 className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-bold text-rose-500 hover:text-rose-600 hover:bg-rose-500/5 rounded-xl cursor-pointer transition-all"
               >
                 <LogOut className="w-4 h-4 text-rose-500" />

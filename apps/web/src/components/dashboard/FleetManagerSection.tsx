@@ -4,14 +4,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { UserPlus, Users, Trash2, Mail, Phone, MapPin, Loader2, ShieldCheck, Truck, ShieldAlert, BadgeCent } from 'lucide-react'
 import { trpcClient } from '../../lib/trpc'
-import { useAuth } from '../../hooks/useAuth'
-import type { Vehicle } from '../../types'
+
 
 // ── Zod Schemas ───────────────────────────────────────────────────────────────
 import { createFleetManagerSchema, type CreateFleetManagerInput } from '../../schemas/fleet-manager.schema'
 import { createSafetyManagerSchema, type CreateSafetyManagerInput } from '../../schemas/safety-manager.schema'
 import { createDriverSchema, type CreateDriverInput } from '../../schemas/driver.schema'
 import { createFinancialAnalystSchema, type CreateFinancialAnalystInput } from '../../schemas/financial-analyst.schema'
+import type { Vehicle } from '../../types/user'
+import { useUser } from '../../atoms/userAtom'
 
 const client = trpcClient as any
 
@@ -28,7 +29,7 @@ export const FleetManagerSection: React.FC<FleetManagerSectionProps> = ({
   userRole: _userRole,
   onUpdate: _onUpdate,
 }) => {
-  const { user: currentUser } = useAuth()
+  const { user: currentUser } = useUser()
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('fleet')
   const [managers, setManagers] = useState<any[]>([])
   const [loadingList, setLoadingList] = useState(true)

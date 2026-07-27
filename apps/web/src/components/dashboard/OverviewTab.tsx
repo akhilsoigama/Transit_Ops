@@ -1,59 +1,19 @@
 import React, { useState } from 'react';
-import type { Vehicle, Driver, Trip, DashboardKpis } from '../../types';
 import { StatCard } from '../ui/StatCard';
 import { Filter, Truck, CheckCircle, Wrench, Navigation, Clock, UserCheck, TrendingUp } from 'lucide-react';
-import { Badge } from '../ui/Badge';
 
 interface OverviewTabProps {
-  kpis: DashboardKpis;
-  trips: Trip[];
-  vehicles: Vehicle[];
-  drivers: Driver[];
-  userRole?: string;
-  setActiveTab: (tab: any) => void;
+
 }
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({
-  kpis,
-  trips,
-  vehicles,
-  drivers,
-  setActiveTab,
-}) => {
+const OverviewTab: React.FC<OverviewTabProps> = () => {
   const [regionFilter, setRegionFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  // Calculate vehicle counts for progress bars
-  const availableCount = vehicles.filter(v => v.status === 'Available').length;
-  const onTripCount = vehicles.filter(v => v.status === 'On Trip').length;
-  const inShopCount = vehicles.filter(v => v.status === 'In Shop').length;
-  const retiredCount = vehicles.filter(v => v.status === 'Retired').length;
-  const totalCount = vehicles.length || 1;
 
-  const getTripBadgeVariant = (status: Trip['status']) => {
-    switch (status) {
-      case 'Draft': return 'neutral';
-      case 'Dispatched': return 'info';
-      case 'Completed': return 'success';
-      case 'Cancelled': return 'danger';
-    }
-  };
 
-  // Filter recent trips based on selected filters (type/status)
-  const recentTrips = trips.map(t => {
-    const v = vehicles.find(veh => veh.id === t.vehicleId);
-    const d = drivers.find(drv => drv.id === t.driverId);
-    return {
-      ...t,
-      vehicleObj: v,
-      driverObj: d
-    };
-  }).filter(t => {
-    const matchesType = typeFilter ? t.vehicleObj?.type === typeFilter : true;
-    const matchesStatus = statusFilter ? t.status === statusFilter : true;
-    return matchesType && matchesStatus;
-  });
+
 
   return (
     <div className="space-y-8">
@@ -148,7 +108,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="rounded-2xl p-4 bg-app-theme/40 border border-theme flex items-center justify-between gap-4 w-44">
             <div>
               <span className="text-[9px] text-secondary font-extrabold uppercase tracking-wider block">Fleet Size</span>
-              <span className="text-sm font-extrabold text-primary">{vehicles.length} Active</span>
+              <span className="text-sm font-extrabold text-primary">2 Active</span>
             </div>
             <Truck className="w-5 h-5 text-orange shrink-0" />
           </div>
@@ -156,7 +116,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="rounded-2xl p-4 bg-app-theme/40 border border-theme flex items-center justify-between gap-4 w-44">
             <div>
               <span className="text-[9px] text-secondary font-extrabold uppercase tracking-wider block">Utilization</span>
-              <span className="text-sm font-extrabold text-primary">{kpis.fleetUtilization}%</span>
+              <span className="text-sm font-extrabold text-primary">30%</span>
             </div>
             <div className="w-5 h-5 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 font-extrabold text-[10px]">
               ▲
@@ -171,49 +131,49 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         {/* KPI 1: Active Vehicles */}
         <StatCard
           title="Active Vehicles"
-          value={kpis.activeVehicles}
+          value="hello"
           subtitle="Fleet currently dispatched"
           icon={<Truck className="w-5 h-5 text-orange" />}
           iconBg="bg-orange-light"
         />
         <StatCard
           title="Available Fleet"
-          value={String(kpis.availableVehicles).padStart(2, '0')}
+          value={"2"}
           subtitle="Ready for Trip"
           icon={<CheckCircle className="w-3.5 h-3.5 text-emerald-500" />}
           iconBg="bg-emerald-500/10"
         />
         <StatCard
           title="In Maintenance"
-          value={String(kpis.vehiclesInMaintenance).padStart(2, '0')}
+          value={"2"}
           subtitle="In Shop"
           icon={<Wrench className="w-3.5 h-3.5 text-amber-500" />}
           iconBg="bg-amber-500/10"
         />
         <StatCard
           title="Active Trips"
-          value={String(kpis.activeTrips).padStart(2, '0')}
+          value={"2"}
           subtitle="On Road"
           icon={<Navigation className="w-3.5 h-3.5 text-blue-500" />}
           iconBg="bg-blue-500/10"
         />
         <StatCard
           title="Pending Trips"
-          value={String(kpis.pendingTrips).padStart(2, '0')}
+          value={"2"}
           subtitle="Draft status"
           icon={<Clock className="w-3.5 h-3.5 text-orange" />}
           iconBg="bg-orange/10"
         />
         <StatCard
           title="Drivers On Duty"
-          value={String(kpis.driversOnDuty).padStart(2, '0')}
+          value={"2"}
           subtitle="On Service"
           icon={<UserCheck className="w-3.5 h-3.5 text-amber-600" />}
           iconBg="bg-amber-600/10"
         />
         <StatCard
           title="Fleet Utilization"
-          value={`${kpis.fleetUtilization}%`}
+          value={`2%`}
           subtitle="Utility Rate"
           icon={<TrendingUp className="w-3.5 h-3.5 text-cyan-500" />}
           iconBg="bg-cyan-500/10"
@@ -229,7 +189,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="flex justify-between items-center mb-6">
               <h3 className="font-extrabold text-primary text-sm tracking-wider">Recent Trips</h3>
               <button
-                onClick={() => setActiveTab('trips')}
                 className="text-xs font-bold text-orange hover:text-orange/80 cursor-pointer transition-all"
               >
                 Trips Directory
@@ -247,27 +206,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     <th className="pb-3 text-right">ETA</th>
                   </tr>
                 </thead>
-                <tbody className="text-xs font-semibold text-primary">
-                  {recentTrips.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-12 text-secondary font-bold bg-transparent">
-                        No trips found.
-                      </td>
-                    </tr>
-                  ) : (
-                    recentTrips.map((trip) => (
-                      <tr key={trip.id} className="border-b border-theme/30 hover-row transition-colors">
-                        <td className="py-3 font-extrabold text-primary tabular-nums">{trip.tripCode}</td>
-                        <td className="py-3 font-extrabold text-orange">{trip.vehicleObj?.model || 'Unassigned'}</td>
-                        <td className="py-3 font-bold text-primary">{trip.driverObj?.name || 'Unassigned'}</td>
-                        <td className="py-3">
-                          <Badge variant={getTripBadgeVariant(trip.status)}>{trip.status}</Badge>
-                        </td>
-                        <td className="py-3 text-right font-extrabold text-secondary tabular-nums">{trip.eta}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
+             
               </table>
             </div>
           </div>
@@ -279,7 +218,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="flex justify-between items-center mb-6">
               <h3 className="font-extrabold text-primary text-sm uppercase tracking-wider">Vehicle Status</h3>
               <button
-                onClick={() => setActiveTab('fleet')}
                 className="text-xs font-bold text-orange hover:text-orange/80 cursor-pointer transition-all"
               >
                 Fleet Registry
@@ -293,12 +231,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="text-primary flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Available
                   </span>
-                  <span className="text-secondary tabular-nums">{availableCount} vehicles</span>
+                  <span className="text-secondary tabular-nums">2 vehicles</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-inset-theme overflow-hidden neumorph-inset">
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                    style={{ width: `${(availableCount / totalCount) * 100}%` }}
                   ></div>
                 </div>
               </div>
@@ -309,12 +246,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="text-primary flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span> On Trip
                   </span>
-                  <span className="text-secondary tabular-nums">{onTripCount} vehicles</span>
+                  <span className="text-secondary tabular-nums">2 vehicles</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-inset-theme overflow-hidden neumorph-inset">
                   <div
                     className="h-full bg-blue-500 rounded-full transition-all duration-500"
-                    style={{ width: `${(onTripCount / totalCount) * 100}%` }}
                   ></div>
                 </div>
               </div>
@@ -325,12 +261,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="text-primary flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> In Shop
                   </span>
-                  <span className="text-secondary tabular-nums">{inShopCount} vehicles</span>
+                  <span className="text-secondary tabular-nums">2 vehicles</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-inset-theme overflow-hidden neumorph-inset">
                   <div
                     className="h-full bg-amber-500 rounded-full transition-all duration-500"
-                    style={{ width: `${(inShopCount / totalCount) * 100}%` }}
                   ></div>
                 </div>
               </div>
@@ -341,12 +276,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <span className="text-primary flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Retired
                   </span>
-                  <span className="text-secondary tabular-nums">{retiredCount} vehicles</span>
+                  <span className="text-secondary tabular-nums">2 vehicles</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-inset-theme overflow-hidden neumorph-inset">
                   <div
                     className="h-full bg-rose-500 rounded-full transition-all duration-500"
-                    style={{ width: `${(retiredCount / totalCount) * 100}%` }}
                   ></div>
                 </div>
               </div>
@@ -358,3 +292,4 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     </div>
   );
 };
+export default OverviewTab;

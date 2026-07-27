@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import type { Trip, Vehicle, Driver, TripStatus } from '../../types';
-import { Badge } from '../ui/Badge';
 import { Search, Compass, AlertTriangle, CheckCircle, Play, XCircle, CheckCircle2, HelpCircle, AlertCircle, Lock } from 'lucide-react';
-import { storage } from '../../utils/api';
+import type { Trip, UserDriverData, Vehicle } from '../../types/user';
 
 interface TripsTabProps {
   trips: Trip[];
   vehicles: Vehicle[];
-  drivers: Driver[];
+  drivers: UserDriverData[];
   userRole?: string;
   onUpdate: () => void;
 }
@@ -17,7 +15,6 @@ export const TripsTab: React.FC<TripsTabProps> = ({
   vehicles,
   drivers,
   userRole,
-  onUpdate,
 }) => {
   const canWrite = userRole?.toLowerCase().includes('manager') || userRole?.toLowerCase().includes('driver') || userRole?.toLowerCase().includes('dispatcher');
   const [search, setSearch] = useState('');
@@ -52,136 +49,7 @@ export const TripsTab: React.FC<TripsTabProps> = ({
   const capacityExceeded = isOverweight ? cargoWeight - vehicleCapacity : 0;
   const isValidToDispatch = selectedVehicleId && selectedDriverId && !isOverweight && source.trim() && destination.trim() && cargoWeight > 0 && distance > 0;
 
-  const handleCreateTrip = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isValidToDispatch) return;
 
-    const currentTrips = storage.getTrips();
-    const currentVehicles = storage.getVehicles();
-    const currentDrivers = storage.getDrivers();
-
-    const tripId = Math.max(...currentTrips.map(t => t.id), 0) + 1;
-    const tripCode = `TR${String(tripId).padStart(3, '0')}`;
-
-    const newTrip: Trip = {
-      id: tripId,
-      tripCode,
-      source,
-      destination,
-      cargoWeight,
-      distance,
-      status: 'Dispatched', // Auto dispatch on create
-      vehicleId: selectedVehicleId!,
-      driverId: selectedDriverId!,
-      eta: 'Calculating...',
-    };
-
-    // Update statuses to "On Trip"
-    const updatedVehicles = currentVehicles.map(v => 
-      v.id === selectedVehicleId ? { ...v, status: 'On Trip' as const } : v
-    );
-    const updatedDrivers = currentDrivers.map(d => 
-      d.id === selectedDriverId ? { ...d, status: 'On Trip' as const } : d
-    );
-
-    storage.setTrips([...currentTrips, newTrip]);
-    storage.setVehicles(updatedVehicles);
-    storage.setDrivers(updatedDrivers);
-
-    // Reset Form
-    setSelectedVehicleId(null);
-    setSelectedDriverId(null);
-    setCargoWeight(300);
-    setDistance(28);
-
-    onUpdate();
-  };
-
-  const handleDraftTrip = () => {
-    if (!selectedVehicleId || !selectedDriverId) return;
-
-    const currentTrips = storage.getTrips();
-    const tripId = Math.max(...currentTrips.map(t => t.id), 0) + 1;
-    const tripCode = `TR${String(tripId).padStart(3, '0')}`;
-
-    const newTrip: Trip = {
-      id: tripId,
-      tripCode,
-      source,
-      destination,
-      cargoWeight,
-      distance,
-      status: 'Draft',
-      vehicleId: selectedVehicleId!,
-      driverId: selectedDriverId!,
-      eta: 'Awaiting driver',
-    };
-
-    storage.setTrips([...currentTrips, newTrip]);
-    
-    // Reset Form
-    setSelectedVehicleId(null);
-    setSelectedDriverId(null);
-    setCargoWeight(300);
-    setDistance(28);
-
-    onUpdate();
-  };
-
-  const handleDispatchDraft = (trip: Trip) => {
-    const currentTrips = storage.getTrips();
-    const currentVehicles = storage.getVehicles();
-    const currentDrivers = storage.getDrivers();
-
-    // Check if vehicle/driver are still available
-    const v = currentVehicles.find(veh => veh.id === trip.vehicleId);
-    const d = currentDrivers.find(drv => drv.id === trip.driverId);
-
-    if (v?.status !== 'Available' || d?.status !== 'Available') {
-      alert('Cannot dispatch: Vehicle or Driver is no longer Available.');
-      return;
-    }
-
-    const updatedTrips = currentTrips.map(t => 
-      t.id === trip.id ? { ...t, status: 'Dispatched' as const, eta: 'Calculating...' } : t
-    );
-    const updatedVehicles = currentVehicles.map(veh => 
-      veh.id === trip.vehicleId ? { ...veh, status: 'On Trip' as const } : veh
-    );
-    const updatedDrivers = currentDrivers.map(drv => 
-      drv.id === trip.driverId ? { ...drv, status: 'On Trip' as const } : drv
-    );
-
-    storage.setTrips(updatedTrips);
-    storage.setVehicles(updatedVehicles);
-    storage.setDrivers(updatedDrivers);
-    onUpdate();
-  };
-
-  const handleCancelTrip = (trip: Trip) => {
-    if (!window.confirm('Are you sure you want to cancel this trip?')) return;
-
-    const currentTrips = storage.getTrips();
-    const currentVehicles = storage.getVehicles();
-    const currentDrivers = storage.getDrivers();
-
-    const updatedTrips = currentTrips.map(t => 
-      t.id === trip.id ? { ...t, status: 'Cancelled' as const, eta: 'Vehicle sent to shop' } : t
-    );
-    
-    // Restore vehicle & driver back to Available
-    const updatedVehicles = currentVehicles.map(v => 
-      v.id === trip.vehicleId ? { ...v, status: 'Available' as const } : v
-    );
-    const updatedDrivers = currentDrivers.map(d => 
-      d.id === trip.driverId ? { ...d, status: 'Available' as const } : d
-    );
-
-    storage.setTrips(updatedTrips);
-    storage.setVehicles(updatedVehicles);
-    storage.setDrivers(updatedDrivers);
-    onUpdate();
-  };
 
   const handleOpenCompleteModal = (trip: Trip) => {
     const v = vehicles.find(veh => veh.id === trip.vehicleId);
@@ -202,59 +70,7 @@ export const TripsTab: React.FC<TripsTabProps> = ({
       return;
     }
 
-    const currentTrips = storage.getTrips();
-    const currentVehicles = storage.getVehicles();
-    const currentDrivers = storage.getDrivers();
-    const currentExpenses = storage.getExpenses();
-
     // 1. Update trip status
-    const updatedTrips = currentTrips.map(t => 
-      t.id === completingTrip.id ? { ...t, status: 'Completed' as const, eta: '--' } : t
-    );
-
-    // 2. Update vehicle odometer & status
-    const updatedVehicles = currentVehicles.map(veh => 
-      veh.id === completingTrip.vehicleId 
-        ? { ...veh, odometer: finalOdo, status: 'Available' as const } 
-        : veh
-    );
-
-    // 3. Update driver status
-    const updatedDrivers = currentDrivers.map(drv => 
-      drv.id === completingTrip.driverId 
-        ? { ...drv, status: 'Available' as const } 
-        : drv
-    );
-
-    // 4. Log Fuel Expense
-    const expenseId = Math.max(...currentExpenses.map(ex => ex.id), 0) + 1;
-    const newFuelExpense = {
-      id: expenseId,
-      vehicleId: completingTrip.vehicleId,
-      tripId: completingTrip.id,
-      type: 'Fuel' as const,
-      amount: Number(fuelCost),
-      date: new Date().toISOString().split('T')[0],
-      description: `Fuel consumption: ${fuelLiters} Liters for trip ${completingTrip.tripCode}`,
-    };
-
-    storage.setTrips(updatedTrips);
-    storage.setVehicles(updatedVehicles);
-    storage.setDrivers(updatedDrivers);
-    storage.setExpenses([...currentExpenses, newFuelExpense]);
-
-    setCompletingTrip(null);
-    onUpdate();
-  };
-
-  const getBadgeVariant = (status: TripStatus) => {
-    switch (status) {
-      case 'Draft': return 'neutral';
-      case 'Dispatched': return 'info';
-      case 'Completed': return 'success';
-      case 'Cancelled': return 'danger';
-    }
-  };
 
   const filteredTrips = trips.map(t => ({
     ...t,
@@ -311,7 +127,7 @@ export const TripsTab: React.FC<TripsTabProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleCreateTrip} className="space-y-4">
+          <form  className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">
                 Source Depot
@@ -449,7 +265,6 @@ export const TripsTab: React.FC<TripsTabProps> = ({
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
-                onClick={handleDraftTrip}
                 disabled={!selectedVehicleId || !selectedDriverId}
                 className="flex-1 font-bold py-2.5 rounded-xl transition-all cursor-pointer text-xs neumorph-btn-vanilla disabled:opacity-50 disabled:pointer-events-none"
               >
@@ -497,7 +312,6 @@ export const TripsTab: React.FC<TripsTabProps> = ({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <Badge variant={getBadgeVariant(trip.status)}>{trip.status}</Badge>
 
                       {/* Dispatched actions */}
                       {trip.status === 'Dispatched' && canWrite && (
@@ -509,7 +323,6 @@ export const TripsTab: React.FC<TripsTabProps> = ({
                             <CheckCircle2 className="w-3.5 h-3.5" /> Complete
                           </button>
                           <button
-                            onClick={() => handleCancelTrip(trip)}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20 cursor-pointer hover:bg-rose-500 hover:text-white transition-all shadow-sm"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Cancel
@@ -520,7 +333,6 @@ export const TripsTab: React.FC<TripsTabProps> = ({
                       {/* Draft actions */}
                       {trip.status === 'Draft' && canWrite && (
                         <button
-                          onClick={() => handleDispatchDraft(trip)}
                           className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-500 text-white cursor-pointer hover:bg-blue-600 transition-colors shadow-sm"
                         >
                           <Play className="w-3.5 h-3.5" /> Dispatch
@@ -630,3 +442,4 @@ export const TripsTab: React.FC<TripsTabProps> = ({
     </div>
   );
 };
+}

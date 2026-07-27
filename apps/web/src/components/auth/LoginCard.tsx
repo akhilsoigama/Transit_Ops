@@ -1,307 +1,292 @@
-import React, { useState } from 'react';
-import { Truck, Lock, Mail, AlertCircle, Eye, EyeOff, Loader2, UserPlus, UserCheck, ShieldAlert } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
-import { loginSchema, signupSchema } from '../../schemas/auth.schema';
-import type { User } from '../../types/user';
+import { useForm, FormProvider } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { motion } from "framer-motion";
+import { useState } from "react";
+import { toast } from "sonner";
+import api, { endpoints } from "../../utils/axios";
+import { useUser } from "../../atoms/userAtom";
+import type { User } from "../../types/user";
+import { ParticleButton } from "../ui/particle-button";
+import { useTheme } from "../../theme/AppThemeProvider";
 
 
-interface LoginCardProps {
-  onLoginSuccess: (user: User, token: string) => void;
-}
+const LoginSchema = z.object({
+    email: z.string().min(1, "Email is required").email("Invalid email format"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    rememberMe: z.boolean().optional(),
+});
 
-const DEMO_CREDENTIALS = [
-  { label: 'Fleet Manager', email: 'fleetmanager@transit.com', password: 'Fleet@123' },
-  { label: 'Safety Officer', email: 'safety@transit.com', password: 'Safety@123' },
-  { label: 'Driver', email: 'driver@transit.com', password: 'Driver@123' },
-  { label: 'Financial Analyst', email: 'analyst@transit.com', password: 'Analyst@123' },
-];
+type LoginFormValues = z.infer<typeof LoginSchema>;
 
-const ROLES = [
-  'Fleet Manager',
-  'Driver',
-  'Safety Officer',
-  'Financial Analyst',
-];
-
-export const LoginCard: React.FC<LoginCardProps> = ({ onLoginSuccess }) => {
-  const { login, signup } = useAuth();
-
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('Fleet Manager');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  // Field-level Zod validation errors
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFieldErrors({});
-    setLoading(true);
-
-    try {
-      if (isSignUp) {
-        // ── Zod signup validation ──────────────────────────────────────────
-        const parsed = signupSchema.safeParse({ fullName, email, password, role });
-        if (!parsed.success) {
-          const errors: Record<string, string> = {};
-          parsed.error.issues.forEach((err) => {
-            const field = String(err.path[0]);
-            if (!errors[field]) errors[field] = err.message;
-          });
-          setFieldErrors(errors);
-          return;
-        }
-
-        const result = await signup(fullName, email, password, role);
-        onLoginSuccess(result.user, result.token);
-      } else {
-        // ── Zod login validation ───────────────────────────────────────────
-        const parsed = loginSchema.safeParse({ email, password });
-        if (!parsed.success) {
-          const errors: Record<string, string> = {};
-          parsed.error.issues.forEach((err) => {
-            const field = String(err.path[0]);
-            if (!errors[field]) errors[field] = err.message;
-          });
-          setFieldErrors(errors);
-          return;
-        }
-
-        const result = await login(email, password, role);
-        onLoginSuccess(result.user, result.token);
-      }
-    } catch {
-      // Errors are surfaced via Sonner toasts inside useAuth
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickSelect = (demoEmail: string, demoLabel: string, demoPassword?: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword || 'password');
-    setRole(demoLabel);
-    setFieldErrors({});
-  };
-
-  return (
-    <div className="flex w-full max-w-4xl rounded-3xl overflow-hidden neumorph-outset border border-white/5 shadow-2xl min-h-[580px]">
-      {/* Left Dark Sidebar Panel (Screen 0 Brand Info) */}
-      <div className="w-1/3 bg-[#1e1610] p-8 text-[#faf5e9] flex flex-col justify-between border-r border-[#2b2019]">
-        <div>
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl mb-4 text-[#d35e23] bg-[#2b2019] border border-white/5">
-            <Truck className="w-7 h-7" />
-          </div>
-          <h2 className="text-xl font-black tracking-tight mb-1">TransitOps</h2>
-          <p className="text-xs text-[#faf5e9]/65 tracking-wider font-semibold mb-8">Smart Transport Operations</p>
-
-          <div className="space-y-4">
-            <span className="text-xs font-bold text-[#df6a2e] tracking-wider block">One login, four roles:</span>
-            <ul className="space-y-2 text-xs font-semibold text-[#faf5e9]/80">
-              <li className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#d35e23]"></div> Fleet Manager
-              </li>
-              <li className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#df6a2e]"></div> Driver
-              </li>
-              <li className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#d35e23]"></div> Safety Officer
-              </li>
-              <li className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#d35e23]"></div> Financial Analyst
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="text-xs text-[#faf5e9]/50 tracking-wider font-semibold mt-8">
-          TransitOps © 2026 • RBAC Enabled
-        </div>
-      </div>
-
-      {/* Right Login/Signup Form Panel */}
-      <div className="flex-1 p-8 bg-app-theme relative flex flex-col justify-between">
-        {/* Top Orange accent line */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#b84a14] via-[#e7733a] to-[#b84a14]"></div>
-
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-xl font-extrabold text-primary tracking-tight">{isSignUp ? 'Create an account' : 'Sign in to your account'}</h1>
-            <p className="text-xs text-secondary mt-0.5 font-semibold">
-              {isSignUp ? 'Enter your details to register' : 'Enter your credentials to continue'}
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setFieldErrors({});
-            }}
-            className="flex items-center gap-1.5 text-xs font-extrabold text-orange hover:text-orange/80 cursor-pointer transition-all"
-          >
-            {isSignUp ? (
-              <><UserCheck className="w-4 h-4" /> Already registered? Sign In</>
-            ) : (
-              <><UserPlus className="w-4 h-4" /> New user? Sign Up</>
-            )}
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {isSignUp && (
-            <div>
-              <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">Full Name</label>
-              <div className={`relative rounded-2xl neumorph-inset border ${fieldErrors.fullName ? 'border-red-500/60' : 'border-theme'}`}>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ranjeet Kumar"
-                  className="w-full px-4 py-2.5 bg-transparent rounded-2xl text-primary placeholder-secondary/40 focus:outline-none font-bold text-xs"
-                />
-              </div>
-              {fieldErrors.fullName && (
-                <p className="mt-1 px-1 text-[10px] font-semibold text-red-500 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" /> {fieldErrors.fullName}
-                </p>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">Email Address</label>
-            <div className={`relative rounded-2xl neumorph-inset border flex items-center ${fieldErrors.email ? 'border-red-500/60' : 'border-theme'}`}>
-              <Mail className="absolute left-4 w-4 h-4 text-secondary/60" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@transitops.in"
-                className="w-full pl-11 pr-4 py-2.5 bg-transparent rounded-2xl text-primary placeholder-secondary/40 focus:outline-none font-bold text-xs"
-              />
-            </div>
-            {fieldErrors.email && (
-              <p className="mt-1 px-1 text-[10px] font-semibold text-red-500 flex items-center gap-1">
-                <AlertCircle className="w-3 h-3" /> {fieldErrors.email}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">Password</label>
-            <div className={`relative rounded-2xl neumorph-inset border flex items-center ${fieldErrors.password ? 'border-red-500/60' : 'border-theme'}`}>
-              <Lock className="absolute left-4 w-4 h-4 text-secondary/60" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-11 pr-11 py-2.5 bg-transparent rounded-2xl text-primary placeholder-secondary/40 focus:outline-none font-bold text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 p-1 text-secondary/60 hover:text-orange rounded-lg transition-all cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {fieldErrors.password && (
-              <p className="mt-1 px-1 text-[10px] font-semibold text-red-500 flex items-center gap-1">
-                <AlertCircle className="w-3 h-3" /> {fieldErrors.password}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-secondary mb-1.5 px-1">Role Option</label>
-            <div className="rounded-2xl neumorph-inset border border-theme">
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-4 py-2.5 bg-transparent rounded-2xl text-primary font-bold text-xs focus:outline-none cursor-pointer"
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r} className="bg-card-theme text-primary">
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] font-bold text-secondary px-1 py-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" className="rounded border-gray-400 bg-transparent text-orange focus:ring-0" />
-              Remember me
-            </label>
-            <a href="#forgot" className="hover:text-orange transition-colors">Forgot password?</a>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full font-bold py-3 rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:pointer-events-none neumorph-btn-orange text-xs shadow-md"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {isSignUp ? 'Creating Account...' : 'Signing in...'}
-              </>
-            ) : (
-              isSignUp ? 'Sign Up & Login' : 'Sign In'
-            )}
-          </button>
-        </form>
-
-        {/* Divider */}
-        <div className="relative my-4 text-center">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-theme"></div>
-          </div>
-          <span className="relative bg-app-theme px-3 text-xs font-semibold tracking-wider text-secondary/85">
-            Quick Demo Access
-          </span>
-        </div>
-
-        {/* Demo Accounts Grid */}
-        <div className="grid grid-cols-4 gap-2">
-          {DEMO_CREDENTIALS.map((demo) => (
-            <button
-              key={demo.email}
-              type="button"
-              onClick={() => handleQuickSelect(demo.email, demo.label, demo.password)}
-              className="flex flex-col p-2.5 rounded-xl transition-all cursor-pointer group neumorph-btn-vanilla text-left shadow-xs"
-            >
-              <span className="text-[11px] font-bold text-primary group-hover:text-orange transition-colors truncate">
-                {demo.label}
-              </span>
-              <span className="text-[10px] text-secondary/85 font-semibold truncate mt-0.5 select-all">
-                {demo.email}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Access scoping details helper */}
-        <div className="mt-4 p-3 rounded-xl border border-theme bg-card-theme text-[11px] text-secondary/85 leading-normal flex items-start gap-2">
-          <ShieldAlert className="w-4 h-4 text-orange shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold text-primary block tracking-wider">Access Scope Hierarchy:</span>
-            <span className="font-semibold block mt-0.5">
-              • Fleet Manager: Fleet, Maintenance | • Driver: Dashboard, Trips
-            </span>
-            <span className="font-semibold block">
-              • Safety Officer: Drivers, Compliance | • Financial Analyst: Fuel & Expenses, Analytics
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+const defaultValues: LoginFormValues = {
+    email: "",
+    password: "",
+    rememberMe: false,
 };
+
+const cn = (...classes: Array<string | false | null | undefined>) =>
+    classes.filter(Boolean).join(" ");
+
+const Login = () => {
+    const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const { setUser } = useUser();
+    const { mode } = useTheme();
+    const isDark = mode === "dark";
+
+    const methods = useForm<LoginFormValues>({
+        resolver: zodResolver(LoginSchema),
+        defaultValues,
+    });
+
+    const onSubmit = async (data: LoginFormValues) => {
+        setIsLoading(true);
+
+        try {
+            const res = await api.post(endpoints.auth.signIn, data, {
+                withCredentials: true,
+            });
+
+            if (res.data?.success) {
+                // Extract token
+                const authorizationHeader =
+                    (res.headers?.authorization as string | undefined) ||
+                    (res.headers?.Authorization as string | undefined) ||
+                    (res.headers?.['x-access-token'] as string | undefined);
+
+                const headerToken = authorizationHeader?.startsWith('Bearer ')
+                    ? authorizationHeader.slice(7).trim()
+                    : authorizationHeader;
+
+                const resolvedToken =
+                    res.data?.value ||
+                    res.data?.accessToken ||
+                    res.data?.data?.value ||
+                    res.data?.data?.accessToken ||
+                    headerToken;
+
+                if (resolvedToken) {
+                     // Store token in localStorage (legacy)
+                     window.localStorage.setItem('lms:authToken', String(resolvedToken));
+                     window.localStorage.setItem('authToken', String(resolvedToken));
+                     window.localStorage.setItem('value', String(resolvedToken));
+                 }
+
+                if (res.data?.user) {
+                    const userData = res.data.user as User;
+                    setUser(userData);
+                    window.localStorage.setItem('user', JSON.stringify(userData));
+
+                    let redirectPath = "/dashboard";
+                    toast.success("Login Successful! Redirecting...");
+
+                    setTimeout(() => {
+                        window.location.href = redirectPath;
+                    }, 500);
+                } else {
+                    throw new Error('No user data received');
+                }
+            } else {
+                throw new Error(res.data?.message || 'Login failed');
+            }
+
+        } catch (error: unknown) {
+            const message =
+                typeof error === 'object' &&
+                    error !== null &&
+                    'response' in error &&
+                    typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === 'string'
+                    ? (error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Login failed'
+                    : error instanceof Error
+                        ? error.message
+                        : 'Login failed';
+
+            if (message.includes('credentials') || message.includes('authentication')) {
+                toast.error('Invalid email or password');
+            } else {
+                toast.error(message || 'Login failed');
+            }
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const togglePasswordVisibility = () => setShowPassword(!showPassword);
+
+    return (
+        <div className={cn(
+            "relative w-full h-screen flex transition-colors duration-300",
+        )}>
+            <div className="absolute inset-0 -z-10">
+                <img
+                    src="https://images.unsplash.com/photo-1582886986754-51997372b668?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0"
+                    srcSet="https://images.unsplash.com/photo-1582886986754-51997372b668?q=80&w=768&auto=format&fit=crop&ixlib=rb-4.1.0 768w, https://images.unsplash.com/photo-1582886986754-51997372b668?q=80&w=1280&auto=format&fit=crop&ixlib=rb-4.1.0 1280w, https://images.unsplash.com/photo-1582886986754-51997372b668?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0 2070w"
+                    sizes="100vw"
+                    fetchPriority="high"
+                    decoding="async"
+                    alt="Login background"
+                    className="w-full h-full object-cover"
+                />
+                <div className={cn(
+                    "absolute inset-0 transition-colors duration-300",
+                    isDark ? "" : "bg-white/30"
+                )} />
+            </div>
+
+            <div className={cn(
+                "hidden lg:block absolute inset-y-0 left-0 w-10/12 z-0 transition-colors duration-300",
+                isDark
+                    ? "bg-linear-to-r from-slate-950 via-slate-950/20 to-transparent"
+                    : "bg-linear-to-r from-white via-white/80 to-transparent"
+            )} />
+
+            <div className="relative z-10 flex flex-1 justify-center lg:justify-start items-center p-6 lg:p-24">
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    className={cn(
+                        "w-full max-w-md rounded-2xl space-y-6 lg:rounded-xl shadow-2xl p-6 lg:p-8 transition-all duration-300",
+                        isDark
+                            ? "bg-linear-to-br from-slate-900/90 via-slate-900/80 to-slate-950/90 backdrop-blur-lg border border-slate-700/50"
+                            : "bg-linear-to-br from-white/90 via-white/80 to-white/70 backdrop-blur-lg border border-slate-200/50"
+                    )}
+                >
+                    <h2
+                        className={`text-3xl text-center font-bold ${isDark ? "text-slate-100" : "text-slate-950/70"} flex items-center`}
+                    >
+                        E-learning Platform
+                    </h2>
+
+                    <p
+                        className={cn(
+                            "",
+                            isDark ? "text-slate-400" : "text-slate-600"
+                        )}
+                    >
+                        Please enter your details to continue
+                    </p>
+
+                    <FormProvider {...methods}>
+                        <form onSubmit={methods.handleSubmit(onSubmit)} noValidate>
+                            <div className="space-y-5">
+
+                                <div>
+                                    <label
+                                        htmlFor="email"
+                                        className={cn(
+                                            "block mb-2 text-sm font-medium",
+                                            isDark ? "text-slate-200" : "text-slate-700"
+                                        )}
+                                    >
+                                        Email
+                                    </label>
+
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        placeholder="Enter Email"
+                                        {...methods.register("email")}
+                                        className={cn(
+                                            "w-full rounded-lg border px-4 py-2.5 outline-none transition",
+                                            isDark
+                                                ? "bg-slate-800/70 border-slate-700 text-white placeholder:text-slate-500 focus:border-blue-500"
+                                                : "bg-white/80 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500"
+                                        )}
+                                    />
+
+                                    {methods.formState.errors.email && (
+                                        <p className="mt-1 text-sm text-red-500">
+                                            {methods.formState.errors.email.message}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="password"
+                                        className={cn(
+                                            "block mb-2 text-sm font-medium",
+                                            isDark ? "text-slate-200" : "text-slate-700"
+                                        )}
+                                    >
+                                        Password
+                                    </label>
+
+                                    <div className="relative">
+                                        <input
+                                            id="password"
+                                            type={showPassword ? "text" : "password"}
+                                            placeholder="Enter Password"
+                                            {...methods.register("password")}
+                                            className={cn(
+                                                "w-full rounded-lg border px-4 py-2.5 pr-12 outline-none transition",
+                                                isDark
+                                                    ? "bg-slate-800/70 border-slate-700 text-white placeholder:text-slate-500 focus:border-blue-500"
+                                                    : "bg-white/80 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500"
+                                            )}
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={togglePasswordVisibility}
+                                            className={cn(
+                                                "absolute right-3 top-1/2 -translate-y-1/2 text-sm",
+                                                isDark
+                                                    ? "text-slate-400 hover:text-white"
+                                                    : "text-slate-500 hover:text-slate-800"
+                                            )}
+                                        >
+                                            {showPassword ? "Hide" : "Show"}
+                                        </button>
+                                    </div>
+
+                                    {methods.formState.errors.password && (
+                                        <p className="mt-1 text-sm text-red-500">
+                                            {methods.formState.errors.password.message}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        id="rememberMe"
+                                        type="checkbox"
+                                        {...methods.register("rememberMe")}
+                                        className="h-4 w-4"
+                                    />
+
+                                    <label
+                                        htmlFor="rememberMe"
+                                        className={cn(
+                                            "text-sm",
+                                            isDark ? "text-slate-300" : "text-slate-600"
+                                        )}
+                                    >
+                                        Remember me
+                                    </label>
+                                </div>
+
+                                <ParticleButton
+                                    type="submit"
+                                    className={`px-4 w-full flex items-center justify-center py-2.5 rounded-lg font-medium text-sm transition-all whitespace-nowrap ${isDark
+                                            ? "bg-white text-slate-900 hover:bg-slate-100 shadow-sm"
+                                            : "bg-slate-800/80 text-white hover:bg-slate-800 shadow-sm"
+                                        }`}
+                                    successDuration={800}
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? "Logging in..." : "Login"}
+                                </ParticleButton>
+
+                            </div>
+                        </form>
+                    </FormProvider>
+                </motion.div>
+            </div>
+        </div>
+    );
+};
+
+export default Login;

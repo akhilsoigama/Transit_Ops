@@ -166,11 +166,17 @@ export interface GeneralSettings {
   distanceUnit: string;
 }
 
-export interface UserFleetManagerData {}
+export interface UserFleetManagerData {
 
-export interface UserSafetyOfficerData {}
+}
 
-export interface UserFinancialAnalystData {}
+export interface UserSafetyOfficerData {
+
+}
+
+export interface UserFinancialAnalystData {
+
+}
 
 export interface UserData {
   id?: number;

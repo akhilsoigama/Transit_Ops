@@ -1,9 +1,10 @@
 // app/trpc/routers/fleet_manager.router.ts
 
 import { z } from 'zod'
-import { router, protectedProcedure } from '#trpc/trpc'
+import { router, permissionProcedure } from '#trpc/trpc'
 import FleetManagerService from '#services/fleet_manager'
 import FleetManagersController from '#controllers/fleet_managers_controller'
+import { PermissionKeys } from '#database/constant/permission'
 
 /**
  * ----------------------------
@@ -101,7 +102,8 @@ const deleteOutput = z.object({
  * ----------------------------
  */
 export const fleetManagerRouter = router({
-  create: protectedProcedure
+  create:
+   permissionProcedure([PermissionKeys.FLEET_MANAGERS_CREATE])
     .input(createFleetManagerSchema)
     .output(fleetManagerBaseOutput)
     .mutation(async ({ input, ctx }) => {
@@ -110,7 +112,7 @@ export const fleetManagerRouter = router({
       return controller.store(input)
     }),
 
-  list: protectedProcedure
+  list: permissionProcedure([PermissionKeys.FLEET_MANAGERS_LIST])
     .input(listSchema)
     .output(listOutput)
     .query(async ({ input, ctx }) => {
@@ -119,7 +121,7 @@ export const fleetManagerRouter = router({
       return controller.index(input)
     }),
 
-  getById: protectedProcedure
+  getById: permissionProcedure([PermissionKeys.FLEET_MANAGERS_VIEW])
     .input(idSchema)
     .output(fleetManagerDetailOutput)
     .query(async ({ input, ctx }) => {
@@ -128,7 +130,7 @@ export const fleetManagerRouter = router({
       return controller.show(input)
     }),
 
-  update: protectedProcedure
+  update: permissionProcedure([PermissionKeys.FLEET_MANAGERS_UPDATE])
     .input(updateFleetManagerSchema)
     .output(fleetManagerBaseOutput)
     .mutation(async ({ input, ctx }) => {
@@ -137,7 +139,7 @@ export const fleetManagerRouter = router({
       return controller.update(input)
     }),
 
-  delete: protectedProcedure
+  delete: permissionProcedure([PermissionKeys.FLEET_MANAGERS_DELETE])
     .input(idSchema)
     .output(deleteOutput)
     .mutation(async ({ input, ctx }) => {
@@ -146,7 +148,7 @@ export const fleetManagerRouter = router({
       return controller.delete(input)
     }),
 
-  restore: protectedProcedure
+  restore: permissionProcedure([PermissionKeys.FLEET_MANAGERS_VIEW])
     .input(idSchema)
     .output(deleteOutput)
     .mutation(async ({ input, ctx }) => {

@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 
-interface RuralSparkLogoProps {
+interface TransitOpsLogoProps {
   isDark?: boolean;
   className?: string;
   showSubtitle?: boolean;
@@ -9,14 +9,14 @@ interface RuralSparkLogoProps {
   imageScaleClassName?: string;
 }
 
-const RuralSparkLogo = ({
+const TransitOpsLogo = ({
   isDark = false,
   className = "",
   showSubtitle = true,
   showFrame = true,
   iconClassName = "h-12 w-12 sm:h-14 sm:w-14",
   imageScaleClassName = "scale-150",
-}: RuralSparkLogoProps) => {
+}: TransitOpsLogoProps) => {
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -102,4 +102,4 @@ const RuralSparkLogo = ({
   );
 };
 
-export default RuralSparkLogo;
+export default TransitOpsLogo;
