@@ -23,7 +23,17 @@ const Header = ({ toggleMobileSidebar }: HeaderProps) => {
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const { user } = useUser();
-  const userProfile = user;
+  const userProfile = user
+  ? {
+      ...user,
+      data: {
+        ...user.data,
+        roles: user.data?.roles?.map(role =>
+          typeof role === "string" ? { name: role } : role
+        ),
+      },
+    }
+  : null;
   const { mode } = useTheme();
   const isDark = mode === "dark";
   useEffect(() => {

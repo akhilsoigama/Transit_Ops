@@ -1,6 +1,6 @@
 // types/sidebar.ts
 import { type ReactNode } from 'react';
-import type {PermissionKey} from '../utils/permission';
+import type { PermissionKey } from '../utils/permission';
 
 export interface SubLink {
   to: string;
@@ -14,22 +14,23 @@ export interface SidebarLink {
   label: string;
   icon: ReactNode;
   permissions: (PermissionKey | string)[];
-  subLinks?: SubLink[]; // subLinks is optional
+  subLinks?: SubLink[];
 }
+
 export interface LinkItem {
   label: string;
   path: string;
   subLinks?: LinkItem[];
 }
+
 export interface Module {
   moduleName: string;
   permissions: (PermissionKey | string)[];
   links: SidebarLink[];
 }
 
-// Helper types for filtered data
 export interface FilteredSidebarLink extends Omit<SidebarLink, 'subLinks'> {
-  subLinks?: SubLink[]; // Still optional in filtered version
+  subLinks?: SubLink[];
 }
 
 export interface FilteredModule extends Omit<Module, 'links'> {

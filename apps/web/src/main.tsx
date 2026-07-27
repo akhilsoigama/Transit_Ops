@@ -45,3 +45,4 @@ createRoot(document.getElementById('root')!).render(
     </SWRConfig>
   </StrictMode>
 )
+

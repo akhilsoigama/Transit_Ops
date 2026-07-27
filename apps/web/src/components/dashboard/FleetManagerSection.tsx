@@ -11,8 +11,8 @@ import { createFleetManagerSchema, type CreateFleetManagerInput } from '../../sc
 import { createSafetyManagerSchema, type CreateSafetyManagerInput } from '../../schemas/safety-manager.schema'
 import { createDriverSchema, type CreateDriverInput } from '../../schemas/driver.schema'
 import { createFinancialAnalystSchema, type CreateFinancialAnalystInput } from '../../schemas/financial-analyst.schema'
-import type { Vehicle } from '../../types/user'
 import { useUser } from '../../atoms/userAtom'
+import type { Vehicle } from '../../types/user'
 
 const client = trpcClient as any
 
@@ -81,7 +81,7 @@ export const FleetManagerSection: React.FC<FleetManagerSectionProps> = ({
         res = await client.driver.list.query({ page: 1, perPage: 100 })
       } else {
         res = await client.financialAnalyst.list.query({ page: 1, perPage: 100 })
-      }
+      }   
       setManagers(res.data)
     } catch (err: any) {
       console.error(`Failed to load directory for ${activeSubTab}:`, err)

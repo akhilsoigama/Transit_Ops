@@ -1,5 +1,5 @@
 import { useTheme } from "../../theme/AppThemeProvider";
-import {type FilteredModule } from "../../types/sidebar";
+import type { FilteredModule } from "../../types/sidebar";
 import ModuleSection from "./module-section";
 
 interface SidebarNavProps {

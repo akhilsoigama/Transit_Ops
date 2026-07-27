@@ -5,7 +5,7 @@ import SidebarNav from '../../layouts/sidebar-section/sidebar-nav';
 import { useEffect, useMemo, useState } from 'react';
 import { useTheme } from '../../theme/AppThemeProvider';
 import { throttle } from '../../utils/performance';
-import type { FilteredModule, FilteredSidebarLink, Module, SidebarLink, SubLink } from '../../types/sidebar';
+import type { FilteredModule, FilteredSidebarLink, Module, SidebarLink, SubLink } from '../../theme/sidebar';
 import { usePermissionsCheck } from '../../hooks/usePermissionMatch';
 
 type UiSidebarProps = {

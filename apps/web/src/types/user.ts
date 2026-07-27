@@ -14,6 +14,16 @@ export type UserType =
   | 'Safety_Officer'
   | 'Financial_Analyst';
 
+// FIXED: added. buildUserResponse() on the backend maps roles to
+// { id, name: role.roleName, key: role.roleKey } — roles arrive as
+// objects, not bare strings, so `roles?: string[]` below was wrong
+// and is what caused the usePermissionMatch.ts type conflict.
+export interface Role {
+  id: number;
+  key: string;
+  name: string;
+}
+
 export interface User {
   id?: number;
   email?: string;
@@ -38,7 +48,8 @@ export interface User {
   userType?: UserType;
 
   // Permissions from backend
-  roles?: string[];
+  // FIXED: was string[] — backend sends role objects, see Role above.
+  roles?: Role[];
   permissions?: string[];
   roleName?: string;
   role?: UserRole;
@@ -47,7 +58,7 @@ export interface User {
   isSuperAdmin?: () => boolean;
   isFleetManager?: () => boolean;
   isDriver?: () => boolean;
-  isSafetyOfficer?: () => boolean; 
+  isSafetyOfficer?: () => boolean;
   isFinancialAnalyst?: () => boolean;
 }
 
@@ -186,7 +197,8 @@ export interface UserData {
   authType?: UserAuthType;
   userType?: UserType;
   roleName?: string;
-  roles?: string[];
+  // FIXED: was string[] — see Role above.
+  roles?: Role[];
 
   permissions?: string[] | Record<string, boolean>;
 

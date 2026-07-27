@@ -13,7 +13,10 @@ import { toast } from "sonner";
 import { useUser } from "../../atoms/userAtom";
 import { useTheme } from "../../theme/AppThemeProvider";
 import ThemeToggle from "../ui/ThemeToggle";
-
+interface Role {
+  id?: number;
+  name?: string;
+}
 interface UserProfileProps {
   userProfile: {
     data?: UserProfileData;
@@ -25,9 +28,7 @@ interface UserProfileProps {
 interface UserProfileData {
   fullName?: string;
   email?: string;
-  role?: {
-    roleName?: string;
-  };
+   roles?:Role[];
   authType?: string;
 }
 
@@ -35,7 +36,6 @@ const UserProfile = ({ userProfile, isOnline, isLoading = false }: UserProfilePr
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const { logout } = useUser();
-
   const [cachedUserData, setCachedUserData] = useState<UserProfileData | null>(null);
   const { mode } = useTheme();
   const isDark = mode === 'dark';
@@ -51,11 +51,11 @@ const UserProfile = ({ userProfile, isOnline, isLoading = false }: UserProfilePr
     const hasValidEmail =
       candidate.email === undefined || typeof candidate.email === 'string';
     const hasValidRole =
-      candidate.role === undefined ||
-      (typeof candidate.role === 'object' &&
-        candidate.role !== null &&
-        (candidate.role.roleName === undefined ||
-          typeof candidate.role.roleName === 'string'));
+      candidate.roles === undefined ||
+      (typeof candidate.roles === 'object' &&
+        candidate.roles !== null &&
+        (candidate.roles?.[0]?.name === undefined ||
+          typeof candidate.roles?.[0]?.name === 'string'));
     const hasValidAuthType =
       candidate.authType === undefined || typeof candidate.authType === 'string';
           
@@ -143,7 +143,7 @@ const UserProfile = ({ userProfile, isOnline, isLoading = false }: UserProfilePr
         </div>
         <div className="text-left hidden lg:block">
           <p className={`font-medium text-sm ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>{userData?.fullName || "User"}</p>
-          <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{userData?.authType || "Loading..."}</p>
+          <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{userData?.roles?.[0]?.name|| "Loading..."}</p>
         </div>
         <motion.div
           animate={{ rotate: isProfileOpen ? 180 : 0 }}

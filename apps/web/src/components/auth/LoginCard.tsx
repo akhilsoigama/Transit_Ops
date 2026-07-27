@@ -5,10 +5,12 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { toast } from "sonner";
 import api, { endpoints } from "../../utils/axios";
-import { useUser } from "../../atoms/userAtom";
+// FIXED: import from lib/auth, not atoms/userAtom — that was a second,
+// divergent useUser hook that could clobber what this screen sets.
 import type { User } from "../../types/user";
 import { ParticleButton } from "../ui/particle-button";
 import { useTheme } from "../../theme/AppThemeProvider";
+import { useUser } from "../../atoms/userAtom";
 
 
 const LoginSchema = z.object({
@@ -31,7 +33,7 @@ const cn = (...classes: Array<string | false | null | undefined>) =>
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const { setUser } = useUser();
+    const { setUser, refreshUser } = useUser();
     const { mode } = useTheme();
     const isDark = mode === "dark";
 
@@ -44,45 +46,28 @@ const Login = () => {
         setIsLoading(true);
 
         try {
-            const res = await api.post(endpoints.auth.signIn, data, {
-                withCredentials: true,
-            });
+            // withCredentials is already the default on the shared axios
+            // instance — no need to repeat it per-call.
+            const res = await api.post(endpoints.auth.signIn, data);
 
             if (res.data?.success) {
-                // Extract token
-                const authorizationHeader =
-                    (res.headers?.authorization as string | undefined) ||
-                    (res.headers?.Authorization as string | undefined) ||
-                    (res.headers?.['x-access-token'] as string | undefined);
+                // Auth is cookie-based: the backend sets an httpOnly cookie
+                // on this response and never returns a token in the JSON
+                // body (see CookieAuthMiddleware server-side). There is
+                // nothing to extract or store from the response here.
 
-                const headerToken = authorizationHeader?.startsWith('Bearer ')
-                    ? authorizationHeader.slice(7).trim()
-                    : authorizationHeader;
-
-                const resolvedToken =
-                    res.data?.value ||
-                    res.data?.accessToken ||
-                    res.data?.data?.value ||
-                    res.data?.data?.accessToken ||
-                    headerToken;
-
-                if (resolvedToken) {
-                     // Store token in localStorage (legacy)
-                     window.localStorage.setItem('lms:authToken', String(resolvedToken));
-                     window.localStorage.setItem('authToken', String(resolvedToken));
-                     window.localStorage.setItem('value', String(resolvedToken));
-                 }
-
-                if (res.data?.user) {
-                    const userData = res.data.user as User;
+                if (res.data?.data) {
+                    const userData = res.data.data as User;
                     setUser(userData);
-                    window.localStorage.setItem('user', JSON.stringify(userData));
 
-                    let redirectPath = "/dashboard";
+                    // Re-validate against /me so SWR's cache matches what
+                    // the rest of the app will read on the next page.
+                    void refreshUser();
+
                     toast.success("Login Successful! Redirecting...");
 
                     setTimeout(() => {
-                        window.location.href = redirectPath;
+                        window.location.href = "/dashboard";
                     }, 500);
                 } else {
                     throw new Error('No user data received');

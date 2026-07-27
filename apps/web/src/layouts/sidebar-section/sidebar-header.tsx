@@ -1,7 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { FiX } from "react-icons/fi";
 import { LuChevronLeft } from "react-icons/lu";
-import RuralSparkLogo from "../../components/ui/TransitOpsLogo";
 import { useTheme } from "../../theme/AppThemeProvider";
 
 interface SidebarHeaderProps {
@@ -39,15 +38,6 @@ const SidebarHeader = ({
       <div
         className={`flex items-center gap-6 ${isDark ? "bg-slate-950/70" : "bg-white"} px-4 py-4`}
       >
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl  ring-1 bg-transparent`}
-        >
-          <RuralSparkLogo
-            isDark={isDark}
-            showSubtitle={false}
-            iconClassName="h-9 w-9" 
-          />
-        </div>
 
         <motion.h2
           initial={shouldReduceMotion ? false : { opacity: 0, x: -6 }}
@@ -76,14 +66,6 @@ const SidebarHeader = ({
       <div
         className={`flex items-center gap-3 ${isDark ? "bg-slate-950/70" : "bg-white"} px-4 py-4`}
       >
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
-          animate={shouldReduceMotion ? {} : { opacity: 1, y: 0 }}
-          transition={transition}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-transparent`}
-        >
-          <RuralSparkLogo isDark={isDark} showSubtitle={false} iconClassName="h-12 w-12 scale-[1]"/>
-        </motion.div>
 
         <motion.h2
           initial={shouldReduceMotion ? false : { opacity: 0, x: -6 }}

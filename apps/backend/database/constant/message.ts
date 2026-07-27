@@ -4,6 +4,8 @@ export const messages = {
   ROLE_DELETED_SUCCESSFULLY: 'Role deleted successfully',
   ROLE_NOT_FOUND: 'Role not found',
   ROLE_ALREADY_EXISTS: 'Role already exists',
+  login_success: 'Logged in successfully',
+  logout_success: 'Logged out successfully',  
   PERMISSION_NOT_FOUND: 'Permission not found',
   PERMISSION_ALREADY_EXISTS: 'Permission already exists',
   PERMISSION_CREATED_SUCCESSFULLY: 'Permission created successfully',

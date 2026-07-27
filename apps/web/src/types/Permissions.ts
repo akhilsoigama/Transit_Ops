@@ -1,8 +1,10 @@
 // types/permission.ts
+import type { PermissionKey } from '../utils/permission';
+
 export interface Permission {
   id: number
   permissionName: string
-  permissionKey: string
+  permissionKey: PermissionKey
   createdAt: string
   updatedAt: string
 }

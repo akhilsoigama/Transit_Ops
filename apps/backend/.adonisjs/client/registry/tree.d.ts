@@ -6,20 +6,21 @@ export interface ApiDefinition {
     newAccount: {
       store: typeof routes['auth.new_account.store']
     }
-    accessTokens: {
-      store: typeof routes['auth.access_tokens.store']
+    users: {
+      login: typeof routes['auth.users.login']
     }
   }
   profile: {
     profile: {
       show: typeof routes['profile.profile.show']
     }
-    accessTokens: {
-      destroy: typeof routes['profile.access_tokens.destroy']
+    users: {
+      logout: typeof routes['profile.users.logout']
     }
   }
   users: {
     users: {
+      me: typeof routes['users.users.me']
       index: typeof routes['users.users.index']
       store: typeof routes['users.users.store']
       show: typeof routes['users.users.show']
@@ -28,6 +29,10 @@ export interface ApiDefinition {
       setActive: typeof routes['users.users.set_active']
       destroy: typeof routes['users.users.destroy']
     }
+  }
+  permissions: {
+    getAllPermissions: typeof routes['permissions.get_all_permissions']
+    show: typeof routes['permissions.show']
   }
   trpcs: typeof routes['trpcs']
 }

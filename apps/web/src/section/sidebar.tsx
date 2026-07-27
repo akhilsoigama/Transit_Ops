@@ -1,21 +1,19 @@
-// components/Sidebar.tsx
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
-import { modules } from "../router/module";
+import UiSidebar from '../components/ui/dashboard-with-collapsible-sidebar';
 import { SidebarHeader, SidebarNav } from "../layouts/sidebar-section";
-import { FiLoader } from "react-icons/fi";
-import type { FilteredModule,Module,SidebarLink,FilteredSidebarLink,SubLink } from "../types/sidebar";
-import UiSidebar from "../components/ui/dashboard-with-collapsible-sidebar";
 import { usePermissionsCheck } from "../hooks/usePermissionMatch";
+import { FiLoader } from "react-icons/fi";
 import { throttle } from "../utils/performance";
+import type { FilteredModule, FilteredSidebarLink, Module, SidebarLink, SubLink } from "../types/sidebar";
+import { modules } from "../router/module";
 
 interface SidebarProps {
   isMobileOpen: boolean;
   toggleMobileSidebar: () => void;
   useUiSidebar?: boolean;
 }
-
 const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: SidebarProps) => {
   const shouldReduceMotion = useReducedMotion();
   const transition = { duration: 0.15, ease: 'easeOut' as const };
@@ -28,52 +26,37 @@ const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: Si
     hasAnyOfPermissions,
     isSuperAdmin,
     isLoading,
-    hasCachedData
+    hasCachedData,
+    userPermissionKeys,
+    hasInitialized
   } = usePermissionsCheck();
 
   const filteredModules = useMemo((): FilteredModule[] => {
     if (isLoading && !hasCachedData) {
-      return (modules as Module[]).map((module: Module): FilteredModule => ({
-        moduleName: module.moduleName,
-        permissions: module.permissions,
-        links: module.links.map((link: SidebarLink): FilteredSidebarLink => ({
-          to: link.to,
-          label: link.label,
-          icon: link.icon,
-          permissions: link.permissions,
-          ...(link.subLinks ? { subLinks: link.subLinks } : {})
-        }))
-      }));
+      return [];
     }
 
     const result = (modules as Module[])
       .map((module: Module): FilteredModule | null => {
-        // 🔴 MODULE LEVEL PERMISSION CHECK - This determines if module shows up
         let hasModuleAccess = false;
 
         if (isSuperAdmin) {
           hasModuleAccess = true;
-        } else if (module.permissions.length === 0) {
-          // If no permissions defined, show module (fallback)
+        } else if (!module.permissions || module.permissions.length === 0) {
           hasModuleAccess = true;
         } else {
-          // Check if user has ANY of the module-level permissions
           hasModuleAccess = hasAnyOfPermissions(module.permissions);
         }
-
-        // ❌ If no module access, return null (hide entire module)
         if (!hasModuleAccess) {
           return null;
         }
-
-        // ✅ Module is visible, now filter links
         const filteredLinks: FilteredSidebarLink[] = module.links
           .map((link: SidebarLink): FilteredSidebarLink | null => {
             let linkAccess = false;
 
             if (isSuperAdmin) {
               linkAccess = true;
-            } else if (link.permissions.length === 0) {
+            } else if (!link.permissions || link.permissions.length === 0) {
               linkAccess = true;
             } else {
               linkAccess = hasAnyOfPermissions(link.permissions);
@@ -82,7 +65,7 @@ const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: Si
             if (!linkAccess) {
               return null;
             }
-
+            // Filter sub-links
             let filteredSubLinks: SubLink[] | undefined = undefined;
             if (link.subLinks && link.subLinks.length > 0) {
               filteredSubLinks = link.subLinks
@@ -91,18 +74,22 @@ const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: Si
 
                   if (isSuperAdmin) {
                     subLinkAccess = true;
-                  } else if (subLink.permissions.length === 0) {
+                  } else if (!subLink.permissions || subLink.permissions.length === 0) {
                     subLinkAccess = true;
                   } else {
                     subLinkAccess = hasAnyOfPermissions(subLink.permissions);
                   }
+
+                  console.log(`    📎 SubLink "${subLink.label}":`, {
+                    requiredPermissions: subLink.permissions,
+                    hasAccess: subLinkAccess
+                  });
 
                   return subLinkAccess ? subLink : null;
                 })
                 .filter((subLink): subLink is SubLink => subLink !== null);
             }
 
-            // If link has subLinks but none are accessible, don't show the link
             if (link.subLinks && link.subLinks.length > 0 && (!filteredSubLinks || filteredSubLinks.length === 0)) {
               return null;
             }
@@ -117,19 +104,21 @@ const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: Si
 
             return filteredLink;
           })
-          .filter((link): link is FilteredSidebarLink => link !== null);
-        
-        // Return module only if it has at least one visible link
-        return filteredLinks.length > 0 ? {
+          .filter((link): link is FilteredSidebarLink => link !== null);        
+        if (filteredLinks.length === 0) {
+          return null;
+        }
+
+        return {
           moduleName: module.moduleName,
           permissions: module.permissions,
           links: filteredLinks
-        } : null;
+        };
       })
       .filter((module): module is FilteredModule => module !== null);
     
     return result;
-  }, [isSuperAdmin, hasAnyOfPermissions, isLoading, hasCachedData]);
+  }, [isSuperAdmin, hasAnyOfPermissions, isLoading, hasCachedData, userPermissionKeys, modules]);
 
   useEffect(() => {
     const checkIsMobile = () => {
@@ -249,6 +238,15 @@ const Sidebar = ({ isMobileOpen, toggleMobileSidebar, useUiSidebar = false }: Si
             <div className="text-center">
               <FiLoader className="mx-auto mb-2 h-5 w-5 animate-spin text-gray-400" />
               <p className="text-xs font-medium text-gray-500">Loading...</p>
+            </div>
+          </div>
+        ) : filteredModules.length === 0 && hasInitialized ? (
+          <div className="flex flex-1 items-center justify-center px-4">
+            <div className="text-center">
+              <p className="text-sm text-gray-500">No modules available</p>
+              <p className="text-xs text-gray-400 mt-1">
+                You don't have permission to access any modules
+              </p>
             </div>
           </div>
         ) : (

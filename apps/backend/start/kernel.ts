@@ -31,11 +31,16 @@ server.use([
 /**
  * The router middleware stack runs middleware on all the HTTP
  * requests with a registered route.
+ *
+ * Order here is correct: cookie_auth_middleware must run BEFORE
+ * initialize_auth_middleware, so the Authorization header it derives
+ * from the cookie exists before the auth guard reads it.
  */
 router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('#middleware/cookie_auth_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/silent_auth_middleware'),
 ])

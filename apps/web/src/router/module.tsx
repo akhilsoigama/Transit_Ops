@@ -1,5 +1,4 @@
-import type { TransitOpsModuleGroup, TransitOpsModuleLink } from './transitopsmodules';
-// routers/ModulePath.tsx
+// router/module.ts
 import {
   FaTachometerAlt,
   FaPlus,
@@ -24,11 +23,15 @@ import {
 import { PermissionKeys } from '../utils/permission';
 import type { Module } from '../types/sidebar';
 
-
 export const modules: Module[] = [
   {
     moduleName: "Dashboard",
-    permissions: [PermissionKeys.DASHBOARD_ACCESS],
+    // Module-level access: Check if user has ANY dashboard-related permission
+    permissions: [
+      PermissionKeys.DASHBOARD_ACCESS,
+      PermissionKeys.DASHBOARD_OVERVIEW_VIEW,
+      PermissionKeys.DASHBOARD_FILTER_ACCESS,
+    ],
     links: [
       {
         to: '/dashboard/overview',
@@ -46,7 +49,16 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Core Management",
-    permissions: [PermissionKeys.CORE_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY core management permission
+    permissions: [
+      PermissionKeys.CORE_MANAGEMENT_ACCESS,
+      PermissionKeys.ROLES_VIEW,
+      PermissionKeys.ROLES_LIST,
+      PermissionKeys.FLEET_MANAGERS_VIEW,
+      PermissionKeys.FLEET_MANAGERS_LIST,
+      PermissionKeys.USERS_VIEW,
+      PermissionKeys.USERS_LIST,
+    ],
     links: [
       {
         to: '/dashboard/core-management/rolePermission',
@@ -68,11 +80,36 @@ export const modules: Module[] = [
           },
         ],
       },
+      {
+        to: '/dashboard/core-management/fleet-managers',
+        label: 'Fleet Managers',
+        icon: <FaUserShield className="size-6" />,
+        permissions: [PermissionKeys.FLEET_MANAGERS_VIEW, PermissionKeys.FLEET_MANAGERS_LIST],
+        subLinks: [
+          {
+            to: '/dashboard/core-management/fleet-managers/new',
+            label: 'Add Fleet Manager',
+            icon: <FaPlus className="size-6" />,
+            permissions: [PermissionKeys.FLEET_MANAGERS_CREATE],
+          },
+          {
+            to: '/dashboard/core-management/fleet-managers/list',
+            label: 'Fleet Manager List',
+            icon: <FaList className="size-6" />,
+            permissions: [PermissionKeys.FLEET_MANAGERS_LIST, PermissionKeys.FLEET_MANAGERS_VIEW],
+          },
+        ],
+      },
     ],
   },
   {
     moduleName: "Vehicle Management",
-    permissions: [PermissionKeys.VEHICLE_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY vehicle management permission
+    permissions: [
+      PermissionKeys.VEHICLE_MANAGEMENT_ACCESS,
+      PermissionKeys.VEHICLE_VIEW,
+      PermissionKeys.VEHICLE_LIST,
+    ],
     links: [
       {
         to: '/dashboard/vehicle-management/vehicles',
@@ -98,7 +135,12 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Driver Management",
-    permissions: [PermissionKeys.DRIVER_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY driver management permission
+    permissions: [
+      PermissionKeys.DRIVER_MANAGEMENT_ACCESS,
+      PermissionKeys.DRIVER_VIEW,
+      PermissionKeys.DRIVER_LIST,
+    ],
     links: [
       {
         to: '/dashboard/driver-management/drivers',
@@ -124,7 +166,12 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Trip Management",
-    permissions: [PermissionKeys.TRIP_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY trip management permission
+    permissions: [
+      PermissionKeys.TRIP_MANAGEMENT_ACCESS,
+      PermissionKeys.TRIP_VIEW,
+      PermissionKeys.TRIP_LIST,
+    ],
     links: [
       {
         to: '/dashboard/trip-management/trips',
@@ -156,7 +203,12 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Maintenance Management",
-    permissions: [PermissionKeys.MAINTENANCE_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY maintenance management permission
+    permissions: [
+      PermissionKeys.MAINTENANCE_MANAGEMENT_ACCESS,
+      PermissionKeys.MAINTENANCE_VIEW,
+      PermissionKeys.MAINTENANCE_LIST,
+    ],
     links: [
       {
         to: '/dashboard/maintenance-management/logs',
@@ -188,7 +240,14 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Fuel & Expense Management",
-    permissions: [PermissionKeys.FUEL_EXPENSE_MANAGEMENT_ACCESS],
+    // Module-level access: Check if user has ANY fuel/expense management permission
+    permissions: [
+      PermissionKeys.FUEL_EXPENSE_MANAGEMENT_ACCESS,
+      PermissionKeys.FUEL_LOG_VIEW,
+      PermissionKeys.FUEL_LOG_LIST,
+      PermissionKeys.EXPENSE_VIEW,
+      PermissionKeys.EXPENSE_LIST,
+    ],
     links: [
       {
         to: '/dashboard/fuel-expense-management/fuel-logs',
@@ -234,7 +293,13 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Reports & Analytics",
-    permissions: [PermissionKeys.REPORTS_ANALYTICS_ACCESS],
+    permissions: [
+      PermissionKeys.REPORTS_ANALYTICS_ACCESS,
+      PermissionKeys.REPORT_FLEET_UTILIZATION_VIEW,
+      PermissionKeys.REPORT_FUEL_EFFICIENCY_VIEW,
+      PermissionKeys.REPORT_OPERATIONAL_COST_VIEW,
+      PermissionKeys.REPORT_VEHICLE_ROI_VIEW,
+    ],
     links: [
       {
         to: '/dashboard/reports/fleet-utilization',
@@ -277,6 +342,3 @@ export const modules: Module[] = [
     ],
   },
 ];
-
-export type { TransitOpsModuleGroup, TransitOpsModuleLink };
-

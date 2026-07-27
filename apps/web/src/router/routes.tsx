@@ -1,6 +1,6 @@
 // routes.tsx
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { useState, Suspense, useEffect,type ElementType } from "react";
+import { useState, Suspense, useEffect, type ElementType } from "react";
 import { useUser } from "../atoms/userAtom";
 import { useTheme } from "../theme/AppThemeProvider";
 import { lazyPreload, preloadAllChunks } from "../utils/lazyload";
@@ -12,8 +12,8 @@ const Sidebar = lazyPreload(() => import("../section/sidebar"), "Sidebar");
 
 // ✅ All pages with lazy preload
 const pages = {
-  login: lazyPreload(()=>import("../components/LoginView"),"Login"),
-  overview:lazyPreload(()=>import("../components/dashboard/OverviewTab"),"overview"),
+  login: lazyPreload(() => import("../components/LoginView"), "Login"),
+  overview: lazyPreload(() => import("../components/dashboard/OverviewTab"), "overview"),
 };
 
 // ✅ Preload all chunks when app loads
@@ -40,19 +40,17 @@ const ProtectedRoute = () => {
 
 // ✅ Login Route
 const LoginRoute = () => {
-  const { user, isLoading } = useUser();
-  // if (isLoading) return <Skeletons.Form />;
-  return user ? <Navigate to="/dashboard" replace /> : <Page component={pages.login} type="form" />;
+  const { user } = useUser();
+  return user ? <Navigate to="/dashboard/overview" replace /> : <Page component={pages.login} type="form" />;
 };
 
-
-// OR agar children bhi chahiye toh:
 type DashboardLayoutProps = {
   toggleMobileSidebar: () => void;
   isMobileSidebarOpen: boolean;
   children?: React.ReactNode;
 };
-// ✅ Dashboard Layout
+
+// ✅ Dashboard Layout - FIXED to render Outlet
 const DashboardLayout = ({ toggleMobileSidebar, isMobileSidebarOpen }: DashboardLayoutProps) => {
   const { mode } = useTheme?.() || { mode: 'light' };
   const isDark = mode === 'dark';
@@ -79,13 +77,27 @@ const DashboardLayout = ({ toggleMobileSidebar, isMobileSidebarOpen }: Dashboard
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          minWidth: 0,          
-          width: 0,             
+          minWidth: 0,
+          width: 0,
         }}
       >
         <Suspense fallback={<div style={{ height: '56px', width: '100%', flexShrink: 0 }} aria-busy="true" />}>
           <Navbaar toggleMobileSidebar={toggleMobileSidebar} />
         </Suspense>
+        <main
+     
+     style={{
+            flex: 1,
+            overflow: 'auto',
+            padding: '20px',
+            width: '100%',
+          }}
+          className="transition-colors duration-300"
+        >
+          <Suspense fallback={<Skeletons.Page />}>
+            <Outlet />
+          </Suspense>
+        </main>
       </div>
     </div>
   );
@@ -101,12 +113,10 @@ const Page = ({ component: Component, type = "page", showSkeleton = true }: {
   showSkeleton?: boolean;
 }) => {
   useEffect(() => {
-    // ✅ Preload chunks when visibility changes
     if (typeof document === "undefined") return;
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        // Preload all chunks when user comes back
         preloadAllChunks(allImports);
       }
     };
@@ -145,12 +155,20 @@ export default function Routers() {
       <Route path="/login" element={<LoginRoute />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard"
-          element={<DashboardLayout {...{ toggleMobileSidebar, isMobileSidebarOpen }} />}
-        >
-          <Route path="overview" element={<Page component={pages.overview}/>}/>
+        <Route path="/dashboard" element={
+          <DashboardLayout 
+            toggleMobileSidebar={toggleMobileSidebar} 
+            isMobileSidebarOpen={isMobileSidebarOpen} 
+          />
+        }>
+          <Route path="overview" element={<Page component={pages.overview} />} />
+          {/* Add more dashboard routes here */}
+          <Route index element={<Navigate to="/dashboard/overview" replace />} />
         </Route>
       </Route>
+
+      {/* Catch all - redirect to dashboard or login */}
+      <Route path="*" element={<Navigate to="/dashboard/overview" replace />} />
     </Routes>
   );
 }

@@ -1,6 +1,14 @@
+// hooks/usePermissionMatch.ts
 import { useMemo, useState, useEffect } from 'react';
 import { useUser } from '../atoms/userAtom';
-import type { PermissionKey } from '../utils/permission';
+import { PermissionKeys } from '../utils/permission';
+
+// Define the Role type locally or import from types
+interface Role {
+  id: number;
+  key: string;
+  name: string;
+}
 
 type CachedUserData = {
   roles?: string[];
@@ -8,47 +16,69 @@ type CachedUserData = {
   permissions?: string[] | Record<string, boolean>;
 };
 
+// Type guard to check if a role is a string
+const isStringRole = (role: any): role is string => {
+  return typeof role === 'string';
+};
+
+// Type guard to check if a role is a Role object
+const isRoleObject = (role: any): role is Role => {
+  return typeof role === 'object' && role !== null && 'key' in role;
+};
+
 export const usePermissionsCheck = () => {
   const { user } = useUser();
   const [cachedUserData, setCachedUserData] = useState<CachedUserData | null>(null);
+  const [hasInitialized, setHasInitialized] = useState(false);
 
-  // Clear old cached data first
-  useEffect(() => {
-    const clearOldCache = () => {
-      const cached = localStorage.getItem('cachedUserData');
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (parsed?.roles && parsed.roles.length > 5) {
-            localStorage.removeItem('cachedUserData');
-            setCachedUserData(null);
-          }
-        } catch {
-          localStorage.removeItem('cachedUserData');
-        }
-      }
-    };
-    clearOldCache();
-  }, []);
-
+  // Process user data when it changes - DIRECTLY from backend
   useEffect(() => {
     if (user?.data) {
-      if (user.data.roles && Array.isArray(user.data.roles)) {
-        setCachedUserData(user.data);
-        localStorage.setItem('cachedUserData', JSON.stringify(user.data));
+      // Extract role keys from roles (handles both string[] and Role[])
+      let roles: string[] = [];
+      
+      if (Array.isArray(user.data.roles)) {
+        // Use a for loop to safely handle each role
+        for (const role of user.data.roles) {
+          if (isStringRole(role)) {
+            roles.push(role);
+          } else if (isRoleObject(role)) {
+            roles.push(role.key);
+          }
+        }
       }
+      
+      // Get permissions directly from backend
+      let permissions: string[] = [];
+      
+      if (Array.isArray(user.data.permissions)) {
+        permissions = user.data.permissions;
+      } else if (user.data.permissions && typeof user.data.permissions === 'object') {
+        const permissionMap = user.data.permissions as Record<string, boolean>;
+        permissions = Object.keys(permissionMap).filter(key => permissionMap[key] === true);
+      }
+      
+      const processedData = {
+        roles: roles,
+        roleName: user.data.roleName || '',
+        permissions: permissions, // Direct backend permissions
+      };
+      
+      setCachedUserData(processedData);
+      localStorage.setItem('cachedUserData', JSON.stringify(processedData));
+      setHasInitialized(true);
     }
   }, [user?.data]);
 
+  // Load from cache on mount
   useEffect(() => {
     const cached = localStorage.getItem('cachedUserData');
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        if (parsed?.roles && parsed.roles.length <= 10) {
+        if (parsed?.permissions) {
           setCachedUserData(parsed);
-        } else {
-          localStorage.removeItem('cachedUserData');
+          setHasInitialized(true);
         }
       } catch {
         localStorage.removeItem('cachedUserData');
@@ -59,7 +89,7 @@ export const usePermissionsCheck = () => {
   // Use current user data or fallback to cached data
   const effectiveUserData = user?.data || cachedUserData;
 
-  // Ensure we get ALL permissions including role-based ones
+  // Get user permissions DIRECTLY from backend
   const userDirectPermissions = useMemo(() => {
     const rawPermissions = effectiveUserData?.permissions;
 
@@ -75,36 +105,43 @@ export const usePermissionsCheck = () => {
     return [];
   }, [effectiveUserData?.permissions]);
 
+  // Get user roles (already extracted as strings)
   const userRoles = useMemo(() => {
     const roles = effectiveUserData?.roles || [];
-    const uniqueRoles = Array.from(new Set(roles)).filter(
-      role => role && typeof role === 'string' && role.trim() !== ''
+    // Filter out any non-string values just to be safe
+    const stringRoles = roles.filter((role): role is string => 
+      typeof role === 'string' && role.trim() !== ''
     );
-    return uniqueRoles;
+    // Use a Set to remove duplicates
+    return Array.from(new Set(stringRoles));
   }, [effectiveUserData?.roles]);
 
   const userRoleName = useMemo(() => {
     return effectiveUserData?.roleName || '';
   }, [effectiveUserData?.roleName]);
 
+  // Check if user has ANY of the required permissions - DIRECT MATCH from backend
   const hasAnyOfPermissions = useMemo(() => {
-    return (requiredPermissions: (PermissionKey | string)[]) => {
+    return (requiredPermissions: (PermissionKeys | string)[]) => {
       if (!requiredPermissions || requiredPermissions.length === 0) {
         return true;
       }
 
+      // Super admin check (if backend sends '*' or 'super_admin' role)
       if (userRoles.includes('super_admin') || userDirectPermissions.includes('*')) {
         return true;
       }
 
+      // DIRECT PERMISSION MATCH - Check if any required permission exists in user's permissions
       return requiredPermissions.some(permission =>
         userDirectPermissions.includes(permission)
       );
     };
   }, [userDirectPermissions, userRoles]);
 
+  // Check if user has ALL required permissions - DIRECT MATCH from backend
   const hasAllPermissions = useMemo(() => {
-    return (requiredPermissions: (PermissionKey | string)[]) => {
+    return (requiredPermissions: (PermissionKeys | string)[]) => {
       if (!requiredPermissions || requiredPermissions.length === 0) {
         return true;
       }
@@ -113,12 +150,14 @@ export const usePermissionsCheck = () => {
         return true;
       }
 
+      // DIRECT PERMISSION MATCH - Check if all required permissions exist in user's permissions
       return requiredPermissions.every(permission =>
         userDirectPermissions.includes(permission)
       );
     };
   }, [userDirectPermissions, userRoles]);
 
+  // Check if user has a specific role
   const hasRole = useMemo(() => {
     return (requiredRoles: string[]) => {
       if (!requiredRoles || requiredRoles.length === 0) return true;
@@ -126,25 +165,10 @@ export const usePermissionsCheck = () => {
     };
   }, [userRoles]);
 
+  // Check if user is super admin
   const isSuperAdmin = useMemo(() => {
     return userRoles.includes('super_admin') || userDirectPermissions.includes('*');
   }, [userRoles, userDirectPermissions]);
-
-  const isFleet_manager = useMemo(() => {
-    return userRoles.includes('Fleet_Manager') || userRoleName === 'Fleet Manager';
-  }, [userRoles, userRoleName]);
-
-  const isDriver = useMemo(() => {
-    return userRoles.includes('Driver') || userRoleName === 'Driver';
-  }, [userRoles, userRoleName]);
-
-  const isSafety_Officer = useMemo(() => {
-    return userRoles.includes('Safety_Officer') || userRoleName === 'Safety Officer';
-  }, [userRoles, userRoleName]);
-
-  const Financial_Analyst = useMemo(() => {
-    return userRoles.includes('Financial_Analyst') || userRoleName === 'Financial Analyst';
-  }, [userRoles, userRoleName]);
 
   const isLoading = !user?.data && !cachedUserData;
 
@@ -153,15 +177,12 @@ export const usePermissionsCheck = () => {
     hasAllPermissions,
     hasRole,
     isSuperAdmin,
-    isFleet_manager,
-    isDriver,
-    isSafety_Officer,
-    Financial_Analyst,
     userPermissionKeys: userDirectPermissions,
     userRoles,
     userRoleName,
     isLoading,
     isError: false,
-    hasCachedData: !!cachedUserData
+    hasCachedData: !!cachedUserData,
+    hasInitialized
   };
 };

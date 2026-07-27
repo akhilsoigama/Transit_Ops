@@ -17,10 +17,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   PORT: Env.schema.number(),
   HOST: Env.schema.string({ format: 'host' }),
   LOG_LEVEL: Env.schema.string(),
-
+  CORS_ORIGINS: Env.schema.string.optional(),
   // App
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
+  AUTH_COOKIE_NAME: Env.schema.string.optional(),
+  AUTH_COOKIE_DOMAIN: Env.schema.string.optional(),
+  AUTH_COOKIE_SECURE: Env.schema.boolean.optional(),
+  AUTH_COOKIE_SAME_SITE: Env.schema.enum.optional(['lax', 'none', 'strict'] as const),
+  AUTH_COOKIE_MAX_AGE: Env.schema.number.optional(),
 
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
@@ -34,5 +39,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_PORT: Env.schema.number(),
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.string.optional(),
-  DB_DATABASE: Env.schema.string()
+  DB_DATABASE: Env.schema.string(),
 })

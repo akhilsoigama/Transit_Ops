@@ -1,5 +1,7 @@
+// utils/permission.ts
 export enum PermissionKeys {
   TRPC_ACCESS = 'trpc_access',
+  
   // ========== TOP LEVEL MODULE ACCESS ==========
   ADMIN_MANAGEMENT_ACCESS = 'admin_management_access',
   CORE_MANAGEMENT_ACCESS = 'core_management_access',
@@ -15,7 +17,6 @@ export enum PermissionKeys {
   INCIDENT_MANAGEMENT_ACCESS = 'incident_management_access',
 
   // ========== CORE MODULES ==========
-  // Role & Permission Management
   ROLES_VIEW = 'roles_view',
   ROLES_CREATE = 'roles_create',
   ROLES_UPDATE = 'roles_update',
@@ -30,7 +31,6 @@ export enum PermissionKeys {
 
   PERMISSIONS_VIEW = 'permissions_view',
 
-  // User Management
   USERS_CREATE = 'users_create',
   USERS_UPDATE = 'users_update',
   USERS_VIEW = 'users_view',
@@ -41,48 +41,43 @@ export enum PermissionKeys {
   USER_ROLES_REMOVE = 'user_roles_remove',
   USER_ROLES_VIEW = 'user_roles_view',
 
-  // ========== VEHICLE MANAGEMENT MODULE ==========
-  // Vehicle Registry (Section 3.3)
+  // ========== VEHICLE MANAGEMENT ==========
   VEHICLE_VIEW = 'vehicle_view',
   VEHICLE_CREATE = 'vehicle_create',
   VEHICLE_UPDATE = 'vehicle_update',
   VEHICLE_DELETE = 'vehicle_delete',
   VEHICLE_LIST = 'vehicle_list',
-  VEHICLE_STATUS_UPDATE = 'vehicle_status_update', // Available/On Trip/In Shop/Retired
+  VEHICLE_STATUS_UPDATE = 'vehicle_status_update',
 
-  // ========== DRIVER MANAGEMENT MODULE ==========
-  // Driver Profiles (Section 3.4)
+  // ========== DRIVER MANAGEMENT ==========
   DRIVER_VIEW = 'driver_view',
   DRIVER_CREATE = 'driver_create',
   DRIVER_UPDATE = 'driver_update',
   DRIVER_DELETE = 'driver_delete',
   DRIVER_LIST = 'driver_list',
-  DRIVER_STATUS_UPDATE = 'driver_status_update', // Available/On Trip/Off Duty/Suspended
+  DRIVER_STATUS_UPDATE = 'driver_status_update',
   DRIVER_LICENSE_VIEW = 'driver_license_view',
   DRIVER_SAFETY_SCORE_UPDATE = 'driver_safety_score_update',
 
-  // ========== TRIP MANAGEMENT MODULE ==========
-  // Trip Lifecycle (Section 3.5)
+  // ========== TRIP MANAGEMENT ==========
   TRIP_VIEW = 'trip_view',
   TRIP_CREATE = 'trip_create',
   TRIP_UPDATE = 'trip_update',
   TRIP_DELETE = 'trip_delete',
   TRIP_LIST = 'trip_list',
-  TRIP_DISPATCH_ACCESS = 'trip_dispatch_access', // Draft -> Dispatched
-  TRIP_COMPLETE_ACCESS = 'trip_complete_access', // Dispatched -> Completed
-  TRIP_CANCEL_ACCESS = 'trip_cancel_access', // Dispatched -> Cancelled
+  TRIP_DISPATCH_ACCESS = 'trip_dispatch_access',
+  TRIP_COMPLETE_ACCESS = 'trip_complete_access',
+  TRIP_CANCEL_ACCESS = 'trip_cancel_access',
 
-  // ========== MAINTENANCE MANAGEMENT MODULE ==========
-  // Maintenance Log (Section 3.6)
+  // ========== MAINTENANCE MANAGEMENT ==========
   MAINTENANCE_VIEW = 'maintenance_view',
   MAINTENANCE_CREATE = 'maintenance_create',
   MAINTENANCE_UPDATE = 'maintenance_update',
   MAINTENANCE_DELETE = 'maintenance_delete',
   MAINTENANCE_LIST = 'maintenance_list',
-  MAINTENANCE_CLOSE_ACCESS = 'maintenance_close_access', // restores vehicle to Available
+  MAINTENANCE_CLOSE_ACCESS = 'maintenance_close_access',
 
-  // ========== FUEL & EXPENSE MANAGEMENT MODULE ==========
-  // Fuel Logs & Expenses (Section 3.7)
+  // ========== FUEL & EXPENSE MANAGEMENT ==========
   FUEL_LOG_VIEW = 'fuel_log_view',
   FUEL_LOG_CREATE = 'fuel_log_create',
   FUEL_LOG_UPDATE = 'fuel_log_update',
@@ -95,8 +90,7 @@ export enum PermissionKeys {
   EXPENSE_DELETE = 'expense_delete',
   EXPENSE_LIST = 'expense_list',
 
-  // ========== REPORTS & ANALYTICS MODULE ==========
-  // Reports (Section 3.8)
+  // ========== REPORTS & ANALYTICS ==========
   REPORT_FLEET_UTILIZATION_VIEW = 'report_fleet_utilization_view',
   REPORT_FUEL_EFFICIENCY_VIEW = 'report_fuel_efficiency_view',
   REPORT_OPERATIONAL_COST_VIEW = 'report_operational_cost_view',
@@ -104,17 +98,14 @@ export enum PermissionKeys {
   REPORT_EXPORT_CSV = 'report_export_csv',
   REPORT_EXPORT_PDF = 'report_export_pdf',
 
-  // ========== SAFETY MANAGEMENT MODULE ==========
-
-
+  // ========== SAFETY MANAGEMENT ==========
   SAFETY_VIEW = 'safety_view',
   SAFETY_CREATE = 'safety_create',
   SAFETY_UPDATE = 'safety_update',
   SAFETY_DELETE = 'safety_delete',
   SAFETY_LIST = 'safety_list',
 
-  // ========== INCIDENT MANAGEMENT MODULE ==========
-
+  // ========== INCIDENT MANAGEMENT ==========
   INCIDENT_VIEW = 'incident_view',
   INCIDENT_CREATE = 'incident_create',
   INCIDENT_UPDATE = 'incident_update',
@@ -122,13 +113,11 @@ export enum PermissionKeys {
   INCIDENT_LIST = 'incident_list',
   INCIDENT_STATUS_UPDATE = 'incident_status_update',
 
-  // ========== DASHBOARD MODULE ==========
-  // KPIs & Filters (Section 3.2)
+  // ========== DASHBOARD ==========
   DASHBOARD_OVERVIEW_VIEW = 'dashboard_overview_view',
   DASHBOARD_FILTER_ACCESS = 'dashboard_filter_access',
-};
+}
 
-// Union type of every permission value, e.g. 'vehicle_view' | 'trip_create' | ...
 export type PermissionKey = (typeof PermissionKeys)[keyof typeof PermissionKeys];
 
 export const PermissionModules = {
@@ -176,27 +165,26 @@ export const PermissionModules = {
     ]
   },
   SAFETY_MANAGEMENT: {
-  name: 'Safety Management',
-  permissions: [
-    PermissionKeys.SAFETY_VIEW,
-    PermissionKeys.SAFETY_CREATE,
-    PermissionKeys.SAFETY_UPDATE,
-    PermissionKeys.SAFETY_DELETE,
-    PermissionKeys.SAFETY_LIST,
-  ],
-},
-
-INCIDENT_MANAGEMENT: {
-  name: 'Incident Management',
-  permissions: [
-    PermissionKeys.INCIDENT_VIEW,
-    PermissionKeys.INCIDENT_CREATE,
-    PermissionKeys.INCIDENT_UPDATE,
-    PermissionKeys.INCIDENT_DELETE,
-    PermissionKeys.INCIDENT_LIST,
-    PermissionKeys.INCIDENT_STATUS_UPDATE,
-  ],
-},
+    name: 'Safety Management',
+    permissions: [
+      PermissionKeys.SAFETY_VIEW,
+      PermissionKeys.SAFETY_CREATE,
+      PermissionKeys.SAFETY_UPDATE,
+      PermissionKeys.SAFETY_DELETE,
+      PermissionKeys.SAFETY_LIST,
+    ],
+  },
+  INCIDENT_MANAGEMENT: {
+    name: 'Incident Management',
+    permissions: [
+      PermissionKeys.INCIDENT_VIEW,
+      PermissionKeys.INCIDENT_CREATE,
+      PermissionKeys.INCIDENT_UPDATE,
+      PermissionKeys.INCIDENT_DELETE,
+      PermissionKeys.INCIDENT_LIST,
+      PermissionKeys.INCIDENT_STATUS_UPDATE,
+    ],
+  },
   TRIP_MANAGEMENT: {
     name: 'Trip Management',
     permissions: [
@@ -261,7 +249,6 @@ export const permissions = Object.values(PermissionKeys).map((key) => ({
   permissionKey: key,
 }));
 
-// Single selection utility
 export const getModulePermissions = (moduleKey: keyof typeof PermissionModules) => {
   return PermissionModules[moduleKey].permissions;
 };

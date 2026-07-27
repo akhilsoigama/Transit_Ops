@@ -4,7 +4,15 @@ import useSWR from "swr";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { type User,type UserData as AppUserData, isDriver, isFinancialAnalyst, isFleetManager, isSafetyOfficer, isSuperAdmin,  } from "../types/user";
+import {
+  type User,
+  type UserData as AppUserData,
+  isDriver,
+  isFinancialAnalyst,
+  isFleetManager,
+  isSafetyOfficer,
+  isSuperAdmin,
+} from "../types/user";
 import {
   userAtom,
   userIdAtom,
@@ -12,8 +20,15 @@ import {
   userPermissionsAtom,
 } from "../atoms/user.atoms";
 import api, { endpoints, fetcher } from "../utils/axios";
+
 export { userAtom, userIdAtom, isAuthenticatedAtom, userPermissionsAtom };
 
+// This is the ONLY useUser hook in the app. Do not duplicate it in
+// atoms/userAtom.ts — a second hook of the same name reading/writing
+// the same atom independently was previously causing state to be
+// clobbered between the Login screen and the rest of the app. If you
+// need the raw atoms elsewhere, import them directly from
+// atoms/user.atoms, not through a second useUser wrapper.
 export const useUser = () => {
   const user = useAtomValue(userAtom);
   const setUser = useSetAtom(userAtom);
@@ -28,25 +43,26 @@ export const useUser = () => {
     shouldFetchProfile ? endpoints.auth.me : null,
     fetcher,
     {
-    revalidateOnMount: true,
-    revalidateOnReconnect: true,
-    dedupingInterval: 5000,
-    onErrorRetry: (error, _key, _config, revalidate, context) => {
-      const status = (error as { response?: { status?: number } })?.response?.status;
+      revalidateOnMount: true,
+      revalidateOnReconnect: true,
+      dedupingInterval: 5000,
+      onErrorRetry: (error, _key, _config, revalidate, context) => {
+        const status = (error as { response?: { status?: number } })?.response?.status;
 
-      if (status === 401) {
-        return;
-      }
+        if (status === 401) {
+          return;
+        }
 
-      if (context.retryCount >= 2) {
-        return;
-      }
+        if (context.retryCount >= 2) {
+          return;
+        }
 
-      setTimeout(() => {
-        revalidate({ retryCount: context.retryCount + 1 });
-      }, 1500);
+        setTimeout(() => {
+          revalidate({ retryCount: context.retryCount + 1 });
+        }, 1500);
+      },
     },
-  });
+  );
 
   useEffect(() => {
     if (!data) return;
@@ -56,52 +72,13 @@ export const useUser = () => {
         ? (data.data as AppUserData)
         : (data as AppUserData);
 
-    const normalizedPermissions = Array.isArray(rawUser.permissions)
-      ? rawUser.permissions
-      : rawUser.permissions && typeof rawUser.permissions === "object"
-        ? Object.entries(rawUser.permissions)
-            .filter(([, isAllowed]) => Boolean(isAllowed))
-            .map(([permissionKey]) => permissionKey)
-        : undefined;
-
     if (!rawUser?.id && !rawUser?.fullName) return;
-
-    const toNumberOrNull = (value: unknown): number | null | undefined => {
-      if (value === null) return null;
-      if (typeof value === 'number' && Number.isFinite(value)) return value;
-      if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
-        return Number(value);
-      }
-      return undefined;
-    };
-
-    const rawUserRecord = rawUser as unknown as Record<string, unknown>;
-    const normalizedFinancial_Analystid = toNumberOrNull(rawUser.Financial_Analystid ?? rawUserRecord.Financial_Analyst_id);
-    const normalizedSafety_Officerid = toNumberOrNull(rawUser.Safety_Officerid ?? rawUserRecord.Safety_Officer_id);
-    const normalizedDriverid = toNumberOrNull(rawUser.Driverid ?? rawUserRecord.Driver_id);
-    const normalizedFleet_Managerid = toNumberOrNull(rawUser.Fleet_Managerid ?? rawUserRecord.Fleet_Manager_id);
 
     const finalUser: User = {
       id: rawUser.id,
-      email: rawUser.email || "",
-      fullName: rawUser.fullName || "User",
-      userType: rawUser.userType || "Driver",
-      authType: rawUser.authType || rawUser.userType || "jwt",
-      mobile: rawUser.mobile,
-      Financial_Analystid: normalizedFinancial_Analystid ?? rawUser.Financial_Analystid,
-      Safety_Officerid: normalizedSafety_Officerid?? rawUser.Safety_Officerid,
-      Driverid: normalizedDriverid ?? rawUser.Driverid,
-      Fleet_Managerid : normalizedFleet_Managerid ?? rawUser.Fleet_Managerid,
-      isActive: rawUser.isActive ?? true,
-      fleet_manager: rawUser.fleet_manager,
-      driver: rawUser.driver,
-      safety_officer: rawUser.safety_officer,
-      financial_analyst: rawUser.financial_analyst,
+     
       createdAt: typeof rawUser.createdAt === "string" ? rawUser.createdAt : undefined,
       updatedAt: typeof rawUser.updatedAt === "string" ? rawUser.updatedAt : undefined,
-      roles: rawUser.roles,
-      permissions: normalizedPermissions,
-      roleName: rawUser.roleName,
       data: rawUser,
     };
 
@@ -128,24 +105,24 @@ export const useUser = () => {
   }, [error, setUser, navigate, location.pathname]);
 
   const logout = async () => {
-  try {
-    await api.post(endpoints.auth.logout);
-  } catch {
-    // Ignore API error and continue local logout
-  }
+    try {
+      await api.post(endpoints.auth.logout);
+    } catch {
+      // Ignore API error and continue local logout
+    }
 
-  localStorage.removeItem("cachedUserData");
-  localStorage.removeItem("lms:user");
-  localStorage.removeItem("lms:authToken");
-  localStorage.removeItem("authToken");
-  localStorage.removeItem("token");
+    localStorage.removeItem("cachedUserData");
+    localStorage.removeItem("lms:user");
+    localStorage.removeItem("lms:authToken");
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("token");
 
-  setUser(null);
-  mutate(undefined, false);
-  navigate("/login", { replace: true });
+    setUser(null);
+    mutate(undefined, false);
+    navigate("/login", { replace: true });
 
-  toast.success("Logged out successfully");
-};
+    toast.success("Logged out successfully");
+  };
 
   return {
     user,
@@ -159,6 +136,6 @@ export const useUser = () => {
     isFleetManager: isFleetManager(user),
     isFinancialAnalyst: isFinancialAnalyst(user),
     isSafetyOfficer: isSafetyOfficer(user),
-    isDriver : isDriver(user),
+    isDriver: isDriver(user),
   };
 };
