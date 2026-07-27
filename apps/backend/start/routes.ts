@@ -11,7 +11,7 @@ router
     router
       .group(() => {
         router.post('signup', [controllers.NewAccount, 'store'])
-        router.post('login', [controllers.AccessTokens, 'store'])
+        router.post('login', [controllers.Users, 'login'])
       })
       .prefix('auth')
       .as('auth')
@@ -19,7 +19,8 @@ router
     router
       .group(() => {
         router.get('profile', [controllers.Profile, 'show'])
-        router.post('logout', [controllers.AccessTokens, 'destroy'])
+        // 👇 was [controllers.AccessTokens, 'destroy']
+        router.post('logout', [controllers.Users, 'logout'])
       })
       .prefix('account')
       .as('profile')

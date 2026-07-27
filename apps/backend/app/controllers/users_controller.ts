@@ -4,6 +4,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import vine from '@vinejs/vine'
 import { DateTime } from 'luxon'
+import { Secret } from '@adonisjs/core/helpers'
 
 import User from '#models/user'
 import Driver from '#models/driver'
@@ -13,6 +14,7 @@ import FleetManager from '#models/fleet_manager'
 import Role from '#models/role'
 import { messages } from '#database/constant/message'
 import UserTransformer from '#transformers/user_transformer'
+import { setAuthCookie, clearAuthCookie, getAuthCookieToken } from '../../config/auth_cookies.ts'
 
 // ============================================================================
 // Validators
@@ -90,6 +92,13 @@ const bulkActionValidator = vine.compile(
     userIds: vine.array(vine.number().positive()),
     action: vine.enum(['activate', 'deactivate', 'delete', 'assign_role']),
     roleId: vine.number().positive().optional(),
+  })
+)
+
+const loginValidator = vine.compile(
+  vine.object({
+    email: vine.string().trim().email(),
+    password: vine.string().minLength(1),
   })
 )
 
@@ -222,6 +231,94 @@ function preloadRelations(query: any, userType?: UserType) {
 
 export default class UsersController {
   /**
+   * POST /api/v1/users/login
+   * Verify credentials, issue an access token, set it as an httpOnly cookie.
+   */
+ async login({ request, response }: HttpContext) {
+  try {
+    const { email, password } = await request.validateUsing(loginValidator)
+
+    let user: User
+    try {
+      user = await User.verifyCredentials(email, password)
+    } catch {
+      return response.unauthorized({
+        success: false,
+        message: 'Invalid email or password',
+      })
+    }
+
+    if (!user.isActive) {
+      return response.forbidden({
+        success: false,
+        message: 'This account has been deactivated',
+      })
+    }
+
+    // Token sirf httpOnly cookie mein — JSON response mein kabhi nahi
+    const token = await User.accessTokens.create(user)
+    setAuthCookie(response, token.value!.release())
+
+    await user.load('userRoles', (query) => {
+      query.preload('permissions')
+    })
+
+    return response.ok({
+      success: true,
+      message: messages.login_success || 'Logged in successfully',
+      data: buildUserResponse(user),
+    })
+  } catch (error: unknown) {
+    console.error('❌ Error in login:', error)
+    return response.internalServerError({
+      success: false,
+      message: messages.common_messages_record_fetch_error || 'Failed to login',
+      error: error instanceof Error ? error.message : 'Unknown error',
+    })
+  }
+}
+
+  /**
+   * POST /api/v1/users/logout
+   * Revoke the current access token (if resolvable) and clear the cookie.
+   */
+  async logout({ request, response }: HttpContext) {
+    try {
+      const rawToken = getAuthCookieToken(request)
+
+      if (rawToken) {
+        try {
+          const accessToken = await User.accessTokens.verify(new Secret(rawToken))
+          if (accessToken) {
+            // tokenableId is the id of the user the token belongs to
+            await User.accessTokens.delete(
+              { id: accessToken.tokenableId } as User,
+              accessToken.identifier
+            )
+          }
+        } catch {
+          // Token was already invalid/expired — nothing to revoke,
+          // still fall through and clear the cookie below.
+        }
+      }
+
+      clearAuthCookie(response)
+
+      return response.ok({
+        success: true,
+        message: messages.logout_success || 'Logged out successfully',
+      })
+    } catch (error: unknown) {
+      console.error('❌ Error in logout:', error)
+      return response.internalServerError({
+        success: false,
+        message: 'Failed to logout',
+        error: error instanceof Error ? error.message : 'Unknown error',
+      })
+    }
+  }
+
+  /**
    * GET /api/v1/users
    * Paginated list of users with filters
    */
@@ -296,17 +393,16 @@ export default class UsersController {
    * GET /api/v1/users/:id
    * Get single user with profile
    */
-async show({ params, response }: HttpContext) {
-  try {
-    const id = Number(params.id)
-    if (!Number.isInteger(id) || id < 1) {
-      return response.badRequest({
-        success: false,
-        message: 'Invalid user id',
-      })
-    }
+  async show({ params, response }: HttpContext) {
+    try {
+      const id = Number(params.id)
+      if (!Number.isInteger(id) || id < 1) {
+        return response.badRequest({
+          success: false,
+          message: 'Invalid user id',
+        })
+      }
 
-    // ✅ Add preload for userRoles and permissions
       const user = await User.query()
         .where('id', id)
         .preload('userRoles', (query) => {
@@ -318,29 +414,28 @@ async show({ params, response }: HttpContext) {
         .preload('fleetManager')
         .first()
 
-    if (!user) {
-      return response.notFound({
+      if (!user) {
+        return response.notFound({
+          success: false,
+          message: messages.common_messages_record_not_found || 'User not found',
+        })
+      }
+
+      const transformed = new UserTransformer(user).toObject()
+
+      return response.ok({
+        success: true,
+        data: transformed,
+      })
+    } catch (error: unknown) {
+      console.error('❌ Error in users show:', error)
+      return response.internalServerError({
         success: false,
-        message: messages.common_messages_record_not_found || 'User not found',
+        message: messages.common_messages_record_fetch_error || 'Failed to fetch user',
+        error: error instanceof Error ? error.message : 'Unknown error',
       })
     }
-
-    // Use transformer
-    const transformed = new UserTransformer(user).toObject()
-
-    return response.ok({
-      success: true,
-      data: transformed,
-    })
-  } catch (error: unknown) {
-    console.error('❌ Error in users show:', error)
-    return response.internalServerError({
-      success: false,
-      message: messages.common_messages_record_fetch_error || 'Failed to fetch user',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    })
   }
-}
 
   /**
    * POST /api/v1/users
@@ -468,7 +563,6 @@ async show({ params, response }: HttpContext) {
         if (data.roleId) {
           const role = await Role.find(data.roleId, { client: trx })
           if (role) {
-            // ✅ FIXED: attach accepts trx as second parameter
             await user.related('userRoles').attach([role.id], trx)
           }
         }
@@ -583,7 +677,6 @@ async show({ params, response }: HttpContext) {
         if (data.roleId) {
           const role = await Role.find(data.roleId, { client: trx })
           if (role) {
-            // ✅ FIXED: sync needs detach flag (false) before trx
             await user.related('userRoles').sync([role.id], false, trx)
           }
         }
@@ -843,7 +936,6 @@ async show({ params, response }: HttpContext) {
         })
       }
 
-      // ✅ FIXED: sync needs detach flag (false) before trx
       await user.related('userRoles').sync([roleId], false)
 
       // Reload with relationships
@@ -888,7 +980,6 @@ async show({ params, response }: HttpContext) {
         })
       }
 
-      // ✅ detach accepts transaction as optional second parameter
       await user.related('userRoles').detach([roleId])
 
       return response.ok({
@@ -1001,7 +1092,6 @@ async show({ params, response }: HttpContext) {
               if (!role) {
                 throw new Error('Role not found')
               }
-              // ✅ FIXED: sync needs detach flag (false) before trx
               await user.related('userRoles').sync([roleId], false, trx) // false to not detach existing roles
               affectedCount++
               break
