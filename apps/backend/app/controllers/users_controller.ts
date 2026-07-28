@@ -255,18 +255,23 @@ export default class UsersController {
         })
       }
 
-      // Token sirf httpOnly cookie mein — JSON response mein kabhi nahi
+      // Token sirf httpOnly cookie mein — JSON response mein kabhi nahi (except in development mode)
       const token = await User.accessTokens.create(user)
-      setAuthCookie(response, token.value!.release())
+      const tokenValue = token.value!.release()
+      setAuthCookie(response, tokenValue)
 
       await user.load('userRoles', (query) => {
         query.preload('permissions')
       })
 
+      const isDev = process.env.NODE_ENV !== 'production'
+      const responseData = buildUserResponse(user)
+
       return response.ok({
         success: true,
         message: messages.login_success || 'Logged in successfully',
-        data: buildUserResponse(user),
+        data: responseData,
+        ...(isDev ? { token: tokenValue } : {}),
       })
     } catch (error: unknown) {
       console.error('❌ Error in login:', error)

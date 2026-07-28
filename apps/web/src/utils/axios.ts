@@ -34,20 +34,11 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use((config) => {
   const excludeAuthPaths = ['/login', '/logout', '/translate', '/api/contact'];
   const isExcludedPath = excludeAuthPaths.some(path => config.url?.includes(path));
-
-  // NOTE: auth is cookie-based (see CookieAuthMiddleware on the backend,
-  // which reads the httpOnly cookie and sets the Authorization header
-  // server-side). This localStorage lookup is legacy/dead weight now —
-  // no code path ever writes a real token to these keys anymore since
-  // the backend never returns one in the JSON body. Left here as a
-  // no-op fallback so nothing breaks if it's still referenced elsewhere,
-  // but it's safe to delete once you've confirmed cookie auth works
-  // end-to-end.
   if (typeof window !== 'undefined' && !isExcludedPath) {
     const authToken =
       window.localStorage.getItem('transitops:authToken') ||
       window.localStorage.getItem('authToken') ||
-      window.localStorage.getItem('value');
+      window.localStorage.getItem('token');
     if (authToken) {
       config.headers = config.headers ?? {};
       if (!('Authorization' in config.headers) && !('authorization' in config.headers)) {

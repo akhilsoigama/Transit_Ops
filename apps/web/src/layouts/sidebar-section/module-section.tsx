@@ -1,6 +1,6 @@
 import NavigationLink from './nevigation-link';
 import SidebarSection from './sidebar-section';
-import type { FilteredModule, FilteredSidebarLink } from '../../theme/sidebar';
+import type { FilteredModule, FilteredSidebarLink } from '../../types/sidebar';
 
 interface ModuleSectionProps {
   module: FilteredModule;

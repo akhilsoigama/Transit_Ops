@@ -3,10 +3,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import api, { endpoints } from "../../utils/axios";
-// FIXED: import from lib/auth, not atoms/userAtom — that was a second,
-// divergent useUser hook that could clobber what this screen sets.
 import type { User } from "../../types/user";
 import { ParticleButton } from "../ui/particle-button";
 import { useTheme } from "../../theme/AppThemeProvider";
@@ -36,6 +35,7 @@ const Login = () => {
     const { setUser, refreshUser } = useUser();
     const { mode } = useTheme();
     const isDark = mode === "dark";
+    const navigate = useNavigate();
 
     const methods = useForm<LoginFormValues>({
         resolver: zodResolver(LoginSchema),
@@ -46,28 +46,30 @@ const Login = () => {
         setIsLoading(true);
 
         try {
-            // withCredentials is already the default on the shared axios
-            // instance — no need to repeat it per-call.
             const res = await api.post(endpoints.auth.signIn, data);
 
             if (res.data?.success) {
-                // Auth is cookie-based: the backend sets an httpOnly cookie
-                // on this response and never returns a token in the JSON
-                // body (see CookieAuthMiddleware server-side). There is
-                // nothing to extract or store from the response here.
 
                 if (res.data?.data) {
                     const userData = res.data.data as User;
                     setUser(userData);
 
-                    // Re-validate against /me so SWR's cache matches what
-                    // the rest of the app will read on the next page.
+                    // Save token to localStorage (supporting both utils/axios and lib/axios + trpc)
+                    const token = res.data.token || res.data.data.token;
+                    if (token) {
+                        window.localStorage.setItem('transitops:authToken', token);
+                        window.localStorage.setItem('authToken', token);
+                        window.localStorage.setItem('token', token);
+                        window.localStorage.setItem('transit_token', token);
+                    }
+                    window.localStorage.setItem('transit_user', JSON.stringify(userData));
+
                     void refreshUser();
 
                     toast.success("Login Successful! Redirecting...");
 
                     setTimeout(() => {
-                        window.location.href = "/dashboard";
+                        navigate("/dashboard/overview", { replace: true });
                     }, 500);
                 } else {
                     throw new Error('No user data received');

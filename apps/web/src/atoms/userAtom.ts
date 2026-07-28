@@ -95,6 +95,12 @@ export const useUser = () => {
     if (status === 401) {
       localStorage.removeItem('cachedUserData');
       localStorage.removeItem('lms:user');
+      localStorage.removeItem('lms:authToken');
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('token');
+      localStorage.removeItem('transitops:authToken');
+      localStorage.removeItem('transit_token');
+      localStorage.removeItem('transit_user');
       setUser(null);
 
       if (!location.pathname.startsWith('/login')) {
@@ -116,6 +122,9 @@ export const useUser = () => {
     localStorage.removeItem("lms:authToken");
     localStorage.removeItem("authToken");
     localStorage.removeItem("token");
+    localStorage.removeItem("transitops:authToken");
+    localStorage.removeItem("transit_token");
+    localStorage.removeItem("transit_user");
 
     setUser(null);
     mutate(undefined, false);
