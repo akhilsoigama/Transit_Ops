@@ -1,5 +1,5 @@
 // src/utils/lazyPreload.ts
-import { lazy,type ComponentType } from 'react';
+import { lazy,ComponentType } from 'react';
 
 // ✅ Store preload promises
 const preloadPromises = new Map<string, Promise<any>>();

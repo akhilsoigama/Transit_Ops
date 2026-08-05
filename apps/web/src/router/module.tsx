@@ -6,6 +6,7 @@ import {
   FaChartLine,
   FaChartBar,
   FaUserShield,
+  FaUsers,
   FaTruck,
   FaIdCard,
   FaRoute,
@@ -54,10 +55,10 @@ export const modules: Module[] = [
       PermissionKeys.CORE_MANAGEMENT_ACCESS,
       PermissionKeys.ROLES_VIEW,
       PermissionKeys.ROLES_LIST,
-      PermissionKeys.FLEET_MANAGERS_VIEW,
-      PermissionKeys.FLEET_MANAGERS_LIST,
       PermissionKeys.USERS_VIEW,
       PermissionKeys.USERS_LIST,
+      PermissionKeys.FLEET_MANAGERS_VIEW,
+      PermissionKeys.FLEET_MANAGERS_LIST,
     ],
     links: [
       {
@@ -77,6 +78,26 @@ export const modules: Module[] = [
             label: 'Role List',
             icon: <FaList className="size-6" />,
             permissions: [PermissionKeys.ROLES_LIST, PermissionKeys.ROLES_VIEW],
+          },
+        ],
+      },
+      {
+        to: '/dashboard/core-management/users',
+        label: 'Users',
+        icon: <FaUsers className="size-6" />,
+        permissions: [PermissionKeys.USERS_VIEW, PermissionKeys.USERS_LIST],
+        subLinks: [
+          {
+            to: '/dashboard/core-management/users/new',
+            label: 'Add User',
+            icon: <FaPlus className="size-6" />,
+            permissions: [PermissionKeys.USERS_CREATE],
+          },
+          {
+            to: '/dashboard/core-management/users/list',
+            label: 'User List',
+            icon: <FaList className="size-6" />,
+            permissions: [PermissionKeys.USERS_LIST, PermissionKeys.USERS_VIEW],
           },
         ],
       },
@@ -104,7 +125,6 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Vehicle Management",
-    // Module-level access: Check if user has ANY vehicle management permission
     permissions: [
       PermissionKeys.VEHICLE_MANAGEMENT_ACCESS,
       PermissionKeys.VEHICLE_VIEW,
@@ -135,7 +155,6 @@ export const modules: Module[] = [
   },
   {
     moduleName: "Driver Management",
-    // Module-level access: Check if user has ANY driver management permission
     permissions: [
       PermissionKeys.DRIVER_MANAGEMENT_ACCESS,
       PermissionKeys.DRIVER_VIEW,

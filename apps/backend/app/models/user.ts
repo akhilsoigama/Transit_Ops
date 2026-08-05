@@ -25,7 +25,7 @@ export default class User extends compose(UserSchema, AuthFinder) {
   declare id: number
 
   @column()
-  declare userType: 'financial_analyst' | 'fleet_manager' | 'driver' | 'safety_officer'
+  declare userType: 'super_admin' | 'financial_analyst' | 'fleet_manager' | 'driver' | 'safety_officer'
 
   @column()
   declare fullName: string | null

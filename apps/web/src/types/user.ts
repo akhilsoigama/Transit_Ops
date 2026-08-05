@@ -219,20 +219,25 @@ export interface UserData {
 
 export const isSuperAdmin = (user: User | null): boolean =>
   user?.userType === 'super_admin' ||
+  (user?.data as any)?.userType === 'super_admin' ||
   user?.authType === 'super_admin';
 
 export const isFleetManager = (user: User | null): boolean =>
-  user?.userType === 'Fleet_Manager' ||
+  user?.userType === 'fleet_manager' ||
+  (user?.data as any)?.userType === 'fleet_manager' ||
   user?.authType === 'Fleet_Manager';
 
 export const isDriver = (user: User | null): boolean =>
-  user?.userType === 'Driver' ||
+  user?.userType === 'driver' ||
+  (user?.data as any)?.userType === 'driver' ||
   user?.authType === 'Driver';
 
 export const isSafetyOfficer = (user: User | null): boolean =>
-  user?.userType === 'Safety_Officer' ||
+  user?.userType === 'safety_officer' ||
+  (user?.data as any)?.userType === 'safety_officer' ||
   user?.authType === 'Safety_Officer';
 
 export const isFinancialAnalyst = (user: User | null): boolean =>
-  user?.userType === 'Financial_Analyst' ||
+  user?.userType === 'financial_analyst' ||
+  (user?.data as any)?.userType === 'financial_analyst' ||
   user?.authType === 'Financial_Analyst';
