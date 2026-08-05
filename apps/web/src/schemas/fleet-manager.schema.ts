@@ -21,6 +21,7 @@ export const createFleetManagerSchema = z.object({
   city: z.string().trim().min(2, 'City must be at least 2 characters').optional().or(z.literal('')),
   state: z.string().trim().min(2, 'State must be at least 2 characters').optional().or(z.literal('')),
   country: z.string().trim().min(2, 'Country must be at least 2 characters').optional().or(z.literal('')),
+  isActive: z.boolean(),
 })
 
 export type CreateFleetManagerInput = z.infer<typeof createFleetManagerSchema>

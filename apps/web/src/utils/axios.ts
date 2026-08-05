@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig } from "axios";
+import axios, { AxiosRequestConfig } from "axios";
 import { toast } from "sonner";
 
 export const getWithCache = async <T = unknown>(
