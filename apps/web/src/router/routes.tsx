@@ -14,6 +14,7 @@ const Sidebar = lazyPreload(() => import("../section/sidebar"), "Sidebar");
 const pages = {
   login: lazyPreload(() => import("../components/LoginView"), "Login"),
   overview: lazyPreload(() => import("../components/dashboard/OverviewTab"), "overview"),
+  FleetCreateEditForm:lazyPreload(()=> import("../section/Fleet-manager/Fleet-new-edit-form"),"Fleet-manager")
 };
 
 // ✅ Preload all chunks when app loads
@@ -84,20 +85,6 @@ const DashboardLayout = ({ toggleMobileSidebar, isMobileSidebarOpen }: Dashboard
         <Suspense fallback={<div style={{ height: '56px', width: '100%', flexShrink: 0 }} aria-busy="true" />}>
           <Navbaar toggleMobileSidebar={toggleMobileSidebar} />
         </Suspense>
-        <main
-     
-     style={{
-            flex: 1,
-            overflow: 'auto',
-            padding: '20px',
-            width: '100%',
-          }}
-          className="transition-colors duration-300"
-        >
-          <Suspense fallback={<Skeletons.Page />}>
-            <Outlet />
-          </Suspense>
-        </main>
       </div>
     </div>
   );
@@ -162,13 +149,9 @@ export default function Routers() {
           />
         }>
           <Route path="overview" element={<Page component={pages.overview} />} />
-          {/* Add more dashboard routes here */}
-          <Route index element={<Navigate to="/dashboard/overview" replace />} />
+          <Route path="core-management/fleet-managers/new" element={<Page component={pages.FleetCreateEditForm}/>}/>
         </Route>
       </Route>
-
-      {/* Catch all - redirect to dashboard or login */}
-      <Route path="*" element={<Navigate to="/dashboard/overview" replace />} />
     </Routes>
   );
 }

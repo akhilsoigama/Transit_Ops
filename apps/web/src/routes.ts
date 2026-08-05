@@ -1,5 +1,5 @@
 import { LayoutDashboard, Truck, Users, Compass, Wrench, Fuel, BarChart3, Settings, UserCheck } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { ComponentType } from 'react';
 
 export interface RouteConfig {
   id: 'dashboard' | 'fleet' | 'drivers' | 'trips' | 'maintenance' | 'expenses' | 'analytics' | 'settings' | 'fleet-registry';
